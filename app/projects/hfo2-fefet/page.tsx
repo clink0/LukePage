@@ -77,27 +77,48 @@ function PresentationEmbed() {
             onLoad={() => frameRef.current?.contentWindow?.focus()}
           />
         ) : (
-          <button
-            type="button"
-            onClick={() => setLive(true)}
-            className="group absolute inset-0 w-full h-full cursor-pointer"
-            aria-label="Launch the interactive presentation"
-          >
+          <>
             <img src={POSTER_SRC} alt="" className="absolute inset-0 w-full h-full object-cover" />
-            <span className="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition-colors" />
-            <span className="absolute inset-0 flex flex-col items-center justify-center gap-4">
-              <span className="flex items-center justify-center w-20 h-20 rounded-full bg-amber-500 text-black text-3xl pl-1 shadow-lg group-hover:scale-110 transition-transform">
-                ▶
+            {/* tablet and up: launch in place */}
+            <button
+              type="button"
+              onClick={() => setLive(true)}
+              className="group absolute inset-0 w-full h-full cursor-pointer hidden md:block"
+              aria-label="Launch the interactive presentation"
+            >
+              <span className="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition-colors" />
+              <span className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+                <span className="flex items-center justify-center w-20 h-20 rounded-full bg-amber-500 text-black text-3xl pl-1 shadow-lg group-hover:scale-110 transition-transform">
+                  ▶
+                </span>
+                <Mono className="text-white bg-black/60 px-3 py-1 rounded">Launch presentation</Mono>
               </span>
-              <Mono className="text-white bg-black/60 px-3 py-1 rounded">Launch presentation</Mono>
-            </span>
-          </button>
+            </button>
+            {/* phones: an embed this small is unusable, so open it on its own page */}
+            <a
+              href={PRESENTATION_SRC}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="absolute inset-0 flex items-center justify-center bg-black/45 md:hidden"
+            >
+              <span className="font-mono text-lg text-black bg-amber-500 px-4 py-2 rounded-full shadow-lg">Open anyway ↗</span>
+            </a>
+          </>
         )}
       </div>
 
+      <div className="md:hidden mt-3 border border-amber-900/40 bg-neutral-950/80 rounded-lg p-4">
+        <Text className="text-neutral-300 text-lg">
+          The presentation is built for a laptop or desktop screen. On a phone it works best turned sideways.
+        </Text>
+      </div>
+
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-        <Mono className="text-neutral-400 normal-case tracking-normal text-lg">
+        <Mono className="text-neutral-400 normal-case tracking-normal text-lg pointer-coarse:hidden">
           Space / → next · Shift+Space / ← back · drag to orbit · click the dots to jump
+        </Mono>
+        <Mono className="text-neutral-400 normal-case tracking-normal text-lg hidden pointer-coarse:inline">
+          Tap ‹ › to change slides · drag to orbit · pinch to zoom
         </Mono>
         <div className="flex gap-3">
           <button
@@ -107,7 +128,7 @@ function PresentationEmbed() {
               // the iframe mounts on the next render when launching from the button
               requestAnimationFrame(() => frameRef.current?.requestFullscreen?.());
             }}
-            className="font-mono text-lg px-3 py-1 rounded border border-amber-900/60 text-amber-400 hover:bg-amber-900/30 transition-colors"
+            className="hidden md:inline-block whitespace-nowrap font-mono text-lg px-3 py-1 rounded border border-amber-900/60 text-amber-400 hover:bg-amber-900/30 transition-colors"
           >
             Fullscreen
           </button>
@@ -115,7 +136,7 @@ function PresentationEmbed() {
             href={PRESENTATION_SRC}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-mono text-lg px-3 py-1 rounded border border-neutral-700 text-neutral-300 hover:text-amber-400 hover:border-amber-900/60 transition-colors"
+            className="hidden md:inline-block whitespace-nowrap font-mono text-lg px-3 py-1 rounded border border-neutral-700 text-neutral-300 hover:text-amber-400 hover:border-amber-900/60 transition-colors"
           >
             Open in new tab ↗
           </a>
@@ -176,7 +197,7 @@ export default function HfO2FeFETPage() {
               { val: '>64', unit: '',       label: 'Threshold Levels' },
             ].map(({ val, unit, label }) => (
               <div key={label} className="border border-amber-900/30 bg-neutral-950/60 p-4 rounded">
-                <div className="text-2xl font-bold text-amber-400 font-mono">
+                <div className="text-2xl font-bold text-amber-400 font-mono whitespace-nowrap">
                   {val}{unit && <span className="text-base font-normal text-amber-500/80 ml-1">{unit}</span>}
                 </div>
                 <Mono className="text-neutral-300 mt-1">{label}</Mono>

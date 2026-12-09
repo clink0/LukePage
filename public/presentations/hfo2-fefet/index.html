@@ -52,6 +52,40 @@
   .chip i{width:11px;height:11px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.25)}
   .chip i.sq{border-radius:2px}
   .hidden{opacity:0 !important;pointer-events:none !important}
+  /* touch screens: on-screen back/next instead of keyboard hints */
+  .nav{display:none}
+  #count{display:none;position:fixed;left:50%;bottom:30px;transform:translateX(-50%);font-size:13px;font-weight:600;color:var(--mute)}
+  @media (pointer:coarse){
+    .hint,#focusHint{display:none}
+    .nav{display:flex;align-items:center;justify-content:center;position:fixed;bottom:14px;width:52px;height:52px;padding:0;border-radius:50%;
+      font-size:28px;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.08);-webkit-tap-highlight-color:transparent}
+    #prevBtn{left:14px} #nextBtn{right:14px;background:var(--crimson);border-color:var(--crimson);color:#fff}
+    .rail{bottom:34px}
+  }
+  /* small screens (phones, small embeds): same layout, scaled down */
+  @media (max-width:900px),(max-height:520px){
+    .head{left:20px;right:20px;top:14px} .head h1{font-size:28px;margin-bottom:8px} .head .rule{height:3px}
+    .hero{left:24px;width:min(620px,58vw)} .hero h1{font-size:clamp(30px,6vw,82px);margin:16px 0 18px}
+    .hero p{font-size:16px;margin-top:12px} .hero p.by{font-size:14px}
+    .caption{left:20px;bottom:76px;width:min(330px,42vw)} .caption b{font-size:16px} .caption span{font-size:12px;margin-top:6px}
+    .caption ul{font-size:12px;line-height:1.45}
+    .panel{right:20px;top:64px;transform:scale(.6);transform-origin:top right}
+    .lbl{font-size:11px} .lbl.serif{font-size:16px} .lbl.tier{font-size:12px} .lbl.tier small{font-size:10px}
+    .hint{right:20px;bottom:12px} #focusHint{right:20px;bottom:34px}
+  }
+  /* short landscape phones: both buttons bottom-left so the side panel can reach the bottom-right corner */
+  @media (pointer:coarse) and (max-height:520px){ #nextBtn{right:auto;left:74px} }
+  @media (max-width:600px){ .rail{display:none} #count{display:block} }
+  /* phones held upright: ask for landscape, but let them continue */
+  #rotate{display:none}
+  @media (orientation:portrait) and (max-width:600px){
+    #rotate{display:flex;position:fixed;inset:0;z-index:10;background:rgba(250,249,246,.97);flex-direction:column;align-items:center;justify-content:center;
+      gap:18px;padding:32px;text-align:center}
+    #rotate.dismissed{display:none}
+    #rotate .phone{width:46px;height:78px;border:3px solid var(--ink);border-radius:9px;animation:turn 2.4s ease-in-out infinite}
+    #rotate p{margin:0;font-size:17px;line-height:1.45;max-width:300px} #rotate p.sub{font-size:14px;color:var(--mute)}
+  }
+  @keyframes turn{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 </style>
 <script type="importmap">
 {"imports":{
@@ -75,6 +109,15 @@
 <div class="rail" id="rail"></div>
 <div id="focusHint">Click the page to use the keyboard</div>
 <div class="hint"><kbd>space</kbd> next &nbsp; <kbd>←</kbd> back &nbsp; drag to orbit &nbsp; scroll to zoom</div>
+<button class="nav" id="prevBtn" aria-label="Previous">‹</button>
+<button class="nav" id="nextBtn" aria-label="Next">›</button>
+<div id="count"></div>
+<div id="rotate">
+  <div class="phone"></div>
+  <p>Turn your phone sideways.</p>
+  <p class="sub">This presentation is laid out for a wide screen and works best on a laptop or desktop.</p>
+  <button id="rotateOk">Continue anyway</button>
+</div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

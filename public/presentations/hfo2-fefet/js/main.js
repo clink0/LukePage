@@ -34,7 +34,9 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight;
   lineMat.resolution.set(innerWidth, innerHeight); applyShift();
 }
-function applyShift() { camera.setViewOffset(innerWidth, innerHeight, shift, 0, innerWidth, innerHeight); }
+// the side panel is drawn at 60% on small screens (see index.html), so the scene shifts 60% as far
+const compact = matchMedia('(max-width:900px),(max-height:520px)');
+function applyShift() { camera.setViewOffset(innerWidth, innerHeight, shift * (compact.matches ? .6 : 1), 0, innerWidth, innerHeight); }
 addEventListener('resize', resize);
 
 /* ---- labels projected from 3D ---- */
@@ -94,6 +96,7 @@ function go(n) {
   for (const p of panels) p.classList.toggle('hidden', p !== b.panel);
   shiftTarget = b.shift ?? (b.panel ? 215 : 0);
   BEATS.forEach((x, j) => x.d.classList.toggle('on', j === n));
+  document.getElementById('count').textContent = `${n + 1} / ${BEATS.length}`;
   const p1 = new THREE.Vector3(...b.cam), t1 = new THREE.Vector3(...b.tgt);
   if (sceneChange) { controls.target.copy(t1); camera.position.copy(p1).sub(t1).multiplyScalar(1.3).add(t1); shift = shiftTarget; applyShift(); }
   camTween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1, t1 };
@@ -113,6 +116,10 @@ canvas.addEventListener('pointerup', e => {
   mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mouse, camera);
   cur?.click?.(ray);
 });
+
+document.getElementById('prevBtn').addEventListener('click', e => { e.currentTarget.blur(); go(beat - 1); });
+document.getElementById('nextBtn').addEventListener('click', e => { e.currentTarget.blur(); go(beat + 1); });
+document.getElementById('rotateOk').addEventListener('click', () => document.getElementById('rotate').classList.add('dismissed'));
 
 resize();
 const focusHint = document.getElementById('focusHint');
