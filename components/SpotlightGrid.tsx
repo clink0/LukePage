@@ -62,6 +62,14 @@ const projects: Project[] = [
     tags: ['Semiconductor Fab', 'Photolithography', 'PVD Sputtering', 'Cleanroom'],
     link: '/projects/pmos-fab'
   },
+  {
+    id: '07',
+    codeName: 'HFO2 FEFET',
+    realName: 'Hafnium Oxide FeFETs',
+    description: 'Term paper and interactive 3D presentation on ferroelectric HfO₂ transistors: why the orthorhombic phase is polar, how grains nucleate and switch, and FeFETs as synapses for AI hardware.',
+    tags: ['Three.js', 'Ferroelectrics', 'Device Physics', 'WebGL'],
+    link: '/projects/hfo2-fefet'
+  },
 ];
 
 export default function SpotlightGrid() {
