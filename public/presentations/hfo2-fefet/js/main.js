@@ -29,14 +29,21 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMa
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 const lineMat = new LineMaterial({ color: 0xffffff, vertexColors: true, linewidth: 1.7 });
-let shift = 0, shiftTarget = 0;
-function resize() {
-  renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight;
-  lineMat.resolution.set(innerWidth, innerHeight); applyShift();
-}
-// the side panel is drawn at 60% on small screens (see index.html), so the scene shifts 60% as far
+// The scene is drawn off-centre so it sits beside the side panel (desktop) or above the text sheet (phone):
+// offX/offY are that offset in pixels, fitK how much farther back the camera stands than its desktop framing.
+let offX = 0, offY = 0, tgtX = 0, tgtY = 0, fitK = 1, lastStack = null;
+// Phones held upright get a stacked layout: the 3D scene on top, captions and controls in a sheet below.
+const stackMQ = matchMedia('(orientation:portrait) and (max-width:900px)');
+let stack = stackMQ.matches; document.documentElement.classList.toggle('stack', stack);
+// the side panel is drawn at 60% on small landscape screens (see index.html), so the scene shifts 60% as far
 const compact = matchMedia('(max-width:900px),(max-height:520px)');
-function applyShift() { camera.setViewOffset(innerWidth, innerHeight, shift * (compact.matches ? .6 : 1), 0, innerWidth, innerHeight); }
+function applyShift() { camera.setViewOffset(innerWidth, innerHeight, offX, offY, innerWidth, innerHeight); }
+function resize() {
+  stack = stackMQ.matches; document.documentElement.classList.toggle('stack', stack);
+  renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight;
+  lineMat.resolution.set(innerWidth, innerHeight);
+  if (beat >= 0) reframe(); else applyShift();
+}
 addEventListener('resize', resize);
 
 /* ---- labels projected from 3D ---- */
@@ -54,20 +61,27 @@ function updateLabels() {
     L.el.style.transform = `translate(-50%,-50%) translate(${((_v.x * .5 + .5) * innerWidth).toFixed(1)}px,${((-_v.y * .5 + .5) * innerHeight).toFixed(1)}px)`;
   }
 }
-const panels = [];
+const panels = [], sheetEl = document.getElementById('sheet');
 function makePanel(html) {
   const el = document.createElement('div'); el.className = 'panel hidden'; el.innerHTML = html;
-  document.body.appendChild(el); panels.push(el);
+  sheetEl.appendChild(el); panels.push(el);
   el.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
   return el;
 }
 
 const clock = new THREE.Clock();
-const ctx = { scene, camera, controls, renderer, lineMat, clock, addLabel, makePanel };
+const ctx = { scene, camera, controls, renderer, lineMat, clock, addLabel, makePanel, stack: () => stack };
 let cur = null;
 const scenes = [sTitle, sMotivation, sDipoles, sHysteresis, sPhases, sAnneal, sNucleation, sSynapse, sImpact].map(f => {
   const S = f(ctx); S.i = 0; S.group.visible = false; scene.add(S.group); return S;
 });
+// on touch screens "click" reads as "tap", and keyboard shortcuts are dropped from the captions
+const touch = matchMedia('(pointer:coarse)').matches;
+const forTouch = s => touch ? s.replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap').replace(/ or press <kbd>[^<]*<\/kbd>/g, '') : s;
+if (touch) for (const p of panels) {      // panel text too, node by node so the buttons keep their listeners
+  const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) w.currentNode.nodeValue = forTouch(w.currentNode.nodeValue);
+}
 const BEATS = []; const rail = document.getElementById('rail');
 scenes.forEach((S, si) => {
   if (si) { const g = document.createElement('i'); g.className = 'gap'; rail.appendChild(g); }
@@ -78,6 +92,40 @@ scenes.forEach((S, si) => {
 const titleEl = document.getElementById('title'), capEl = document.getElementById('caption'), headEl = document.getElementById('head'),
   heroEl = document.getElementById('hero'), veil = document.getElementById('veil');
 let beat = -1, camTween = null;
+
+// Where the scene goes for a beat. On a phone it is fitted into the gap between the title and the sheet:
+// far enough back that the width it was framed at on a 1440x900 desktop (minus the side panel) fits the
+// screen width, and its height fits the gap. A beat can override this with b.m = { cam, tgt, aspect, fit }.
+function frame(b) {
+  const s = b.shift ?? (b.panel ? 215 : 0);
+  if (!stack) return { x: s * (compact.matches ? .6 : 1), y: 0, k: 1 };
+  const W = innerWidth, H = innerHeight, m = b.m || {};
+  const top = b.hero ? 14 : headEl.getBoundingClientRect().bottom + 6;
+  const bottom = sheetEl.getBoundingClientRect().top - 6;
+  const A = m.aspect ?? (1440 - 2 * Math.abs(s)) / 900;
+  const k = Math.max(A * H / W, H / Math.max(140, bottom - top)) / (m.fit ?? 1.1);
+  return { x: 0, y: H / 2 - (top + bottom) / 2, k };
+}
+function beatCam(b, k) {
+  const m = (stack && b.m) || {};
+  const t1 = new THREE.Vector3(...(m.tgt ?? b.tgt)), p1 = new THREE.Vector3(...(m.cam ?? b.cam)).sub(t1).multiplyScalar(k).add(t1);
+  fitK = k; controls.maxDistance = 26 * Math.max(1, k);
+  return [p1, t1];
+}
+// After a resize or rotation: move the offset at once, and only re-aim the camera if the fit really changed,
+// so resizing a desktop window does not undo the user's orbiting.
+function reframe() {
+  const { S, b } = BEATS[beat];
+  if (stack !== lastStack) S.onLayout?.();
+  const F = frame(b);
+  tgtX = offX = F.x; tgtY = offY = F.y; applyShift();
+  if (stack !== lastStack || Math.abs(F.k / fitK - 1) > .03) {
+    const [p1, t1] = beatCam(b, F.k);
+    camTween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1, t1 };
+  }
+  lastStack = stack;
+}
+
 function go(n) {
   n = clamp(n, 0, BEATS.length - 1); if (n === beat) return;
   const { S, i, b, d } = BEATS[n]; const sceneChange = S !== cur;
@@ -91,14 +139,21 @@ function go(n) {
   headEl.classList.toggle('hidden', !!b.hero); heroEl.classList.toggle('hidden', !b.hero); capEl.classList.toggle('hidden', !!b.hero);
   controls.autoRotate = !!b.hero; controls.autoRotateSpeed = .7;
   titleEl.textContent = b.title || '';
-  capEl.style.opacity = 0;
-  setTimeout(() => { if (beat !== n) return; capEl.children[0].textContent = b.head || ''; capEl.children[1].innerHTML = b.sub || ''; capEl.style.opacity = ''; }, 240);
   for (const p of panels) p.classList.toggle('hidden', p !== b.panel);
-  shiftTarget = b.shift ?? (b.panel ? 215 : 0);
+  const setCaption = () => { capEl.children[0].textContent = forTouch(b.head || ''); capEl.children[1].innerHTML = forTouch(b.sub || ''); };
+  if (stack) {            // the sheet grows with its text, so fill it now and measure it in frame()
+    setCaption(); capEl.style.opacity = ''; sheetEl.scrollTop = 0;
+    sheetEl.classList.remove('fresh'); void sheetEl.offsetWidth; sheetEl.classList.add('fresh');
+  } else {
+    capEl.style.opacity = 0;
+    setTimeout(() => { if (beat !== n) return; setCaption(); capEl.style.opacity = ''; }, 240);
+  }
   BEATS.forEach((x, j) => x.d.classList.toggle('on', j === n));
   document.getElementById('count').textContent = `${n + 1} / ${BEATS.length}`;
-  const p1 = new THREE.Vector3(...b.cam), t1 = new THREE.Vector3(...b.tgt);
-  if (sceneChange) { controls.target.copy(t1); camera.position.copy(p1).sub(t1).multiplyScalar(1.3).add(t1); shift = shiftTarget; applyShift(); }
+  document.documentElement.style.setProperty('--progress', `${((n + 1) / BEATS.length * 100).toFixed(1)}%`);
+  const F = frame(b); tgtX = F.x; tgtY = F.y; lastStack = stack;
+  const [p1, t1] = beatCam(b, F.k);
+  if (sceneChange) { controls.target.copy(t1); camera.position.copy(p1).sub(t1).multiplyScalar(1.3).add(t1); offX = tgtX; offY = tgtY; applyShift(); }
   camTween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1, t1 };
   try { history.replaceState(null, '', '#' + (n + 1)); } catch (e) { /* sandboxed frames may refuse */ }
 }
@@ -119,7 +174,17 @@ canvas.addEventListener('pointerup', e => {
 
 document.getElementById('prevBtn').addEventListener('click', e => { e.currentTarget.blur(); go(beat - 1); });
 document.getElementById('nextBtn').addEventListener('click', e => { e.currentTarget.blur(); go(beat + 1); });
-document.getElementById('rotateOk').addEventListener('click', () => document.getElementById('rotate').classList.add('dismissed'));
+// swipe the sheet sideways to change slides (sliders and buttons keep their own gestures)
+let swipe = null;
+sheetEl.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  swipe = e.touches.length === 1 && !e.target.closest('input,button') ? { x: t.clientX, y: t.clientY, at: performance.now() } : null;
+}, { passive: true });
+sheetEl.addEventListener('touchend', e => {
+  if (!swipe) return; const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > 1.6 * Math.abs(dy) && performance.now() - swipe.at < 700) go(beat + (dx < 0 ? 1 : -1));
+  swipe = null;
+}, { passive: true });
 
 resize();
 const focusHint = document.getElementById('focusHint');
@@ -134,7 +199,7 @@ renderer.setAnimationLoop(() => {
     camera.position.lerpVectors(camTween.p0, camTween.p1, k); controls.target.lerpVectors(camTween.t0, camTween.t1, k);
     if (camTween.t >= 1) camTween = null;
   }
-  if (Math.abs(shift - shiftTarget) > .5) { shift = lerp(shift, shiftTarget, .08); applyShift(); }
+  if (Math.abs(offX - tgtX) > .5 || Math.abs(offY - tgtY) > .5) { offX = lerp(offX, tgtX, .08); offY = lerp(offY, tgtY, .08); applyShift(); }
   controls.update();
   cur.update?.(dt, t);
   updateLabels(); renderer.render(scene, camera);

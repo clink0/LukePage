@@ -15,11 +15,12 @@ export default function (ctx) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(hw(y1) * Math.SQRT2, hw(y0) * Math.SQRT2, TH, 4), std(col, { roughness: .55 }));
     m.rotation.y = Math.PI / 4; m.position.set(PX, yc, 0); m.castShadow = m.receiveShadow = true; group.add(m);
     const T = { m, yc, hw: hw(yc), base: new THREE.Color(col) };
-    ctx.addLabel(S, `${name}<small>${sub}</small>`, 'tier', () => _p.set(PX, yc, T.hw + .02));
+    // on the front face; on a phone the camera sits off to the left, so on the corner that faces it
+    ctx.addLabel(S, `${name}<small>${sub}</small>`, 'tier', () => ctx.stack() ? _p.set(PX - T.hw * .55, yc, T.hw * .9) : _p.set(PX, yc, T.hw + .02));
     return T;
   });
-  ctx.addLabel(S, 'faster ↑', 'soft', () => _p.set(PX + 2.8, .9, 0));
-  ctx.addLabel(S, 'larger ↓', 'soft', () => _p.set(PX + 2.8, -1.5, 0));
+  ctx.addLabel(S, 'faster ↑', 'soft', () => _p.set(PX + 2.8, .9, 0), () => !ctx.stack());
+  ctx.addLabel(S, 'larger ↓', 'soft', () => _p.set(PX + 2.8, -1.5, 0), () => !ctx.stack());
   const _p = new THREE.Vector3();
 
   // logic chip + the FeFET layer that lands on it
@@ -57,10 +58,10 @@ export default function (ctx) {
   S.beats = [
     { title: 'Motivation', head: 'Compute keeps waiting on memory.',
       sub: 'AI hardware efficiency, the memory wall, the von Neumann bottleneck: every dot is data hauled between logic and a memory tier. Red tiers forget when the power goes; blue tiers remember but are slow.',
-      cam: [0, 1.6, 14], tgt: [0, -.95, 0] },
+      cam: [0, 1.6, 14], tgt: [0, -.95, 0], m: { cam: [-8, 3.4, 11.5], tgt: [.4, -1, 0], aspect: 1.2 } },
     { title: 'Motivation', head: 'So put dense, non-volatile memory right next to the logic.',
       sub: 'Emerging memories such as the FeFET aim at the green gap: nearly as fast as RAM, as permanent as flash, and built into the transistor itself, so the long haul disappears.',
-      cam: [-.6, 1.2, 13], tgt: [-.3, -1.0, 0] },
+      cam: [-.6, 1.2, 13], tgt: [-.3, -1.0, 0], m: { cam: [-8, 3.4, 11.5], tgt: [.4, -1, 0], aspect: 1.2 } },
   ];
   return S;
 }

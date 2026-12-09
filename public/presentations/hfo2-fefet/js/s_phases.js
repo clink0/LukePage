@@ -125,9 +125,9 @@ export default function (ctx) {
 
   const T = 'M, T and O phases', cam = [5.2, 3.2, 8.6], tgt = [0, 0, 0];
   S.beats = [
-    { title: T, head: 'Tetragonal: the symmetric parent.', sub: 'Every oxygen (blue) bonds to four hafnium atoms and the charges balance around the centre of the cell, so there is no net dipole. Crystallites are born in this phase. Drag to orbit.', cam, tgt, panel, enter: () => morphTo('T') },
-    { title: T, head: 'Monoclinic: what bulk HfO₂ wants to be.', sub: 'The cell shears and swells by about 4%. Half the oxygens drop to threefold (red), but their shifts cancel in pairs, so the cell is distorted and still non-polar.', cam, tgt, panel, enter: () => morphTo('M') },
-    { title: T, head: 'Orthorhombic: the ferroelectric one.', sub: 'Here the threefold oxygens all sit off-centre the same way, and the cell carries a dipole. They have two equivalent seats, up and down. Click the cell or press <kbd>F</kbd> to move them.', cam, tgt, panel, enter: () => morphTo('O+') },
+    { title: T, head: 'Tetragonal: the symmetric parent.', sub: 'Every oxygen (blue) bonds to four hafnium atoms and the charges balance around the centre of the cell, so there is no net dipole. Crystallites are born in this phase. Drag to orbit.', cam, tgt, m: { aspect: .95 }, panel, enter: () => morphTo('T') },
+    { title: T, head: 'Monoclinic: what bulk HfO₂ wants to be.', sub: 'The cell shears and swells by about 4%. Half the oxygens drop to threefold (red), but their shifts cancel in pairs, so the cell is distorted and still non-polar.', cam, tgt, m: { aspect: .95 }, panel, enter: () => morphTo('M') },
+    { title: T, head: 'Orthorhombic: the ferroelectric one.', sub: 'Here the threefold oxygens all sit off-centre the same way, and the cell carries a dipole. They have two equivalent seats, up and down. Click the cell or press <kbd>F</kbd> to move them.', cam, tgt, m: { aspect: .95 }, panel, enter: () => morphTo('O+') },
   ];
   morphTo('T'); k = 1;
   return S;

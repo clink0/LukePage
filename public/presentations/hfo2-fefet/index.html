@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hafnium Oxide FeFETs</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
   :root{--bg:#faf9f6;--ink:#151515;--mute:#6d6a66;--crimson:#9d2235;--line:#cfcac2}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
@@ -76,16 +76,40 @@
   /* short landscape phones: both buttons bottom-left so the side panel can reach the bottom-right corner */
   @media (pointer:coarse) and (max-height:520px){ #nextBtn{right:auto;left:74px} }
   @media (max-width:600px){ .rail{display:none} #count{display:block} }
-  /* phones held upright: ask for landscape, but let them continue */
-  #rotate{display:none}
-  @media (orientation:portrait) and (max-width:600px){
-    #rotate{display:flex;position:fixed;inset:0;z-index:10;background:rgba(250,249,246,.97);flex-direction:column;align-items:center;justify-content:center;
-      gap:18px;padding:32px;text-align:center}
-    #rotate.dismissed{display:none}
-    #rotate .phone{width:46px;height:78px;border:3px solid var(--ink);border-radius:9px;animation:turn 2.4s ease-in-out infinite}
-    #rotate p{margin:0;font-size:17px;line-height:1.45;max-width:300px} #rotate p.sub{font-size:14px;color:var(--mute)}
-  }
-  @keyframes turn{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+  /* ---- phones held upright (html.stack, set from JS): scene on top, a scrolling sheet of text and controls below ---- */
+  #sheet{display:contents} #navfade,.hero .start{display:none}
+  html.stack .head{left:18px;right:18px;top:calc(12px + env(safe-area-inset-top))}
+  html.stack .head h1{font-size:25px;line-height:1.12;margin:0 0 9px}
+  html.stack .head .rule{height:3px;background:linear-gradient(to right,var(--crimson) var(--progress,0%),#e4dfd7 var(--progress,0%));transition:background .3s}
+  html.stack #sheet{display:block;position:fixed;left:0;right:0;bottom:0;max-height:56%;z-index:5;box-sizing:border-box;overflow-y:auto;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:var(--bg);border-top:1px solid #e6e1d9;
+    border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(40,30,20,.06);padding:20px 20px calc(96px + env(safe-area-inset-bottom))}
+  html.stack #sheet > *{max-width:540px;margin-left:auto;margin-right:auto}
+  html.stack #sheet.fresh > :not(.hidden){animation:rise .35s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  html.stack .caption,html.stack .panel,html.stack .hero{position:static;width:auto;transform:none;text-shadow:none;transition:none}
+  html.stack .caption.hidden,html.stack .panel.hidden,html.stack .hero.hidden{display:none}
+  html.stack .caption b{font-size:19px;line-height:1.3}
+  html.stack .caption span{font-size:15px;line-height:1.55;margin-top:8px}
+  html.stack .caption ul{font-size:14.5px;line-height:1.55}
+  html.stack .panel{margin-top:18px;padding-top:16px;border-top:1px solid #ebe7e0}
+  html.stack .panel canvas{width:100%;height:auto !important}
+  html.stack .panel .row{font-size:13.5px}
+  html.stack .panel h3{font-size:22px}
+  html.stack button{font-size:14px;padding:8px 14px}
+  html.stack .hero h1{font-size:42px;margin:16px 0 18px}
+  html.stack .hero p{font-size:19px;margin-top:14px}
+  html.stack .hero p.by{font-size:16px}
+  html.stack .hero .start{display:block;font-family:inherit;font-size:14px;color:var(--mute);margin-top:22px}
+  html.stack .rail,html.stack .hint,html.stack #focusHint{display:none !important}
+  html.stack .nav{display:flex;align-items:center;justify-content:center;position:fixed;z-index:7;bottom:calc(16px + env(safe-area-inset-bottom));
+    width:54px;height:54px;padding:0;border-radius:50%;font-size:30px;line-height:1;box-shadow:0 2px 12px rgba(0,0,0,.1);-webkit-tap-highlight-color:transparent}
+  html.stack #prevBtn{left:18px;right:auto}
+  html.stack #nextBtn{right:18px;left:auto;background:var(--crimson);border-color:var(--crimson);color:#fff}
+  html.stack #count{display:block;z-index:7;bottom:calc(34px + env(safe-area-inset-bottom))}
+  html.stack #navfade{display:block;position:fixed;left:0;right:0;bottom:0;z-index:6;pointer-events:none;height:calc(92px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top,var(--bg) 64%,rgba(250,249,246,0))}
+  html.stack .lbl{font-size:12px} html.stack .lbl.serif{font-size:17px} html.stack .lbl.tier{font-size:10px} html.stack .lbl.tier small{display:none}
 </style>
 <script type="importmap">
 {"imports":{
@@ -98,26 +122,24 @@
 <canvas id="gl"></canvas>
 <div id="veil"></div>
 <div class="head" id="head"><h1 id="title"></h1><div class="rule"></div></div>
+<div id="sheet">
 <div class="hero hidden" id="hero">
   <div class="rule"></div>
   <h1>Hafnium Oxide FeFETs</h1>
   <div class="rule"></div>
   <p>The introduction of a layer of HfO<sub>2</sub> in the gate of a FET to usher in a new compute paradigm</p>
   <p class="by">By Luke Bray</p>
+  <p class="start">Tap <b>›</b> or swipe to begin. Drag the model to turn it.</p>
 </div>
 <div class="caption" id="caption"><b></b><span></span></div>
+</div>
 <div class="rail" id="rail"></div>
 <div id="focusHint">Click the page to use the keyboard</div>
 <div class="hint"><kbd>space</kbd> next &nbsp; <kbd>←</kbd> back &nbsp; drag to orbit &nbsp; scroll to zoom</div>
 <button class="nav" id="prevBtn" aria-label="Previous">‹</button>
 <button class="nav" id="nextBtn" aria-label="Next">›</button>
 <div id="count"></div>
-<div id="rotate">
-  <div class="phone"></div>
-  <p>Turn your phone sideways.</p>
-  <p class="sub">This presentation is laid out for a wide screen and works best on a laptop or desktop.</p>
-  <button id="rotateOk">Continue anyway</button>
-</div>
+<div id="navfade"></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

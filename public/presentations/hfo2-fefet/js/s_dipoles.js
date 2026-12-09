@@ -147,7 +147,7 @@ export default function (ctx) {
   const set = (key, surf) => () => { if (D.key !== key) build(key); D.surfaceMode = surf; };
   const T = 'Electric Dipole Moments';
   S.beats = [
-    { title: T, head: 'Pull a + and a − charge apart and you have a dipole.', sub: 'The field runs from + to −. Click the dipole to flip it.', cam: [0, .5, 10.5], tgt: [0, 0, 0], enter: set('A', false) },
+    { title: T, head: 'Pull a + and a − charge apart and you have a dipole.', sub: 'The field runs from + to −. Click the dipole to flip it.', cam: [0, .5, 10.5], tgt: [0, 0, 0], m: { aspect: .9 }, enter: set('A', false) },
     { title: T, head: 'Stack dipoles and their fields begin to merge.', sub: 'Click any dipole to flip it and watch the field re-route around it.', cam: [3.2, 1.6, 11], tgt: [0, 0, 0], enter: set('B', false) },
     { title: T, head: 'Fill a crystal with aligned dipoles and the little loops add up to one bulk field.', sub: 'Every sphere is one of the charges from the first frame. Inside the slab the net field points against the polarization: the depolarizing field.', cam: [5, 3, 10.5], tgt: [0, 0, 0], enter: set('C', false) },
     { title: T, head: 'Inside, every + has a − next door. Only the two faces stay charged.', sub: 'These sheets of bound charge are what a transistor channel will feel.', cam: [4.2, 2.2, 9.8], tgt: [0, 0, 0], enter: set('C', true) },

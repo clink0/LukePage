@@ -142,13 +142,13 @@ export default function (ctx) {
   S.beats = [
     { title: T, head: 'A field tilts the energy landscape until the ion rolls over. Remove the field and it stays.',
       sub: 'Drag the field slider. The loop on the right is nothing more than this ball’s history: the coercive field E<sub>c</sub> is where it tips, the remanent polarization P<sub>r</sub> is where it rests.',
-      cam: [1.2, 3.4, 14.5], tgt: [0, -.2, 0], panel, enter: start(1, 'intro') },
+      cam: [1.2, 3.4, 14.5], tgt: [0, -.2, 0], panel, m: { aspect: 1.35 }, enter: start(1, 'intro') },
     { title: T, head: 'A real film is many grains, and each one hops only when a random nucleation event lets it.',
       sub: 'No grain here ever loses its barrier. Each waits for a chance kick, more likely the harder the field pushes, then snaps across in one go. The loop is built from 24 sudden steps, in a different order every sweep.',
-      cam: [2.6, 5.0, 11.5], tgt: [.6, -.95, 0], panel, enter: start(24, 'intro') },
+      cam: [2.6, 5.0, 11.5], tgt: [.6, -.95, 0], panel, m: { aspect: 1.35 }, enter: start(24, 'intro') },
     { title: T, head: 'Stop the field early and only some grains have flipped. The film holds a partial polarization.',
       sub: 'Each pulse climbs a little higher, then returns to zero. The ringed dots mark where the film comes to rest: stable levels between −P<sub>r</sub> and +P<sub>r</sub>, one per grain. Fire your own pulses below.',
-      cam: [2.6, 5.0, 11.5], tgt: [.6, -.95, 0], panel, enter: start(24, 'pulse', [.2, .23, .26, .3, .34, .39, .46, .55]) },
+      cam: [2.6, 5.0, 11.5], tgt: [.6, -.95, 0], panel, m: { aspect: 1.35 }, enter: start(24, 'pulse', [.2, .23, .26, .3, .34, .39, .46, .55]) },
   ];
   return S;
 }

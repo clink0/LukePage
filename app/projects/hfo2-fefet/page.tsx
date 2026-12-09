@@ -94,23 +94,19 @@ function PresentationEmbed() {
                 <Mono className="text-white bg-black/60 px-3 py-1 rounded">Launch presentation</Mono>
               </span>
             </button>
-            {/* phones: an embed this small is unusable, so open it on its own page */}
+            {/* phones: the presentation has its own upright phone layout, so open it full screen in this tab */}
             <a
               href={PRESENTATION_SRC}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="absolute inset-0 flex items-center justify-center bg-black/45 md:hidden"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/35 md:hidden"
+              aria-label="Open the interactive presentation"
             >
-              <span className="font-mono text-lg text-black bg-amber-500 px-4 py-2 rounded-full shadow-lg">Open anyway ↗</span>
+              <span className="flex items-center justify-center w-16 h-16 rounded-full bg-amber-500 text-black text-2xl pl-1 shadow-lg">
+                ▶
+              </span>
+              <Mono className="text-white bg-black/60 px-3 py-1 rounded text-sm">Open presentation</Mono>
             </a>
           </>
         )}
-      </div>
-
-      <div className="md:hidden mt-3 border border-amber-900/40 bg-neutral-950/80 rounded-lg p-4">
-        <Text className="text-neutral-300 text-lg">
-          The presentation is built for a laptop or desktop screen. On a phone it works best turned sideways.
-        </Text>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
@@ -118,7 +114,7 @@ function PresentationEmbed() {
           Space / → next · Shift+Space / ← back · drag to orbit · click the dots to jump
         </Mono>
         <Mono className="text-neutral-400 normal-case tracking-normal text-lg hidden pointer-coarse:inline">
-          Tap ‹ › to change slides · drag to orbit · pinch to zoom
+          22 slides · swipe or tap › to advance · drag the model to turn it
         </Mono>
         <div className="flex gap-3">
           <button

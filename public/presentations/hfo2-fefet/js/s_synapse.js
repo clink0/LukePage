@@ -83,10 +83,10 @@ export default function (ctx) {
   S.beats = [
     { title: T, head: 'Put the film in the gate of a transistor.',
       sub: 'Grains pointing up (orange) leave negative bound charge at the bottom face and push electrons out of the channel. Grains pointing down pull electrons in. All up is the minimum weight.',
-      cam: [2.8, 2.3, 9.8], tgt: [0, .1, 0], panel, enter: () => { reset(); } },
+      cam: [2.8, 2.3, 9.8], tgt: [0, .1, 0], m: { aspect: 1.45 }, panel, enter: () => { reset(); } },
     { title: T, head: 'Each identical pulse flips a few more grains. The current climbs in steps.',
       sub: 'The number of switchable grains is the number of weight levels. Which grains flip on a given pulse is random (nucleation again), so each step differs in size, and the curve saturates as the easy grains run out. −V pulses walk it back down.',
-      cam: [2.8, 2.3, 9.8], tgt: [0, .1, 0], panel, enter: () => { reset(); st.queue = [...Array(14).fill(1), ...Array(14).fill(-1)]; st.wait = 1; } },
+      cam: [2.8, 2.3, 9.8], tgt: [0, .1, 0], m: { aspect: 1.45 }, panel, enter: () => { reset(); st.queue = [...Array(14).fill(1), ...Array(14).fill(-1)]; st.wait = 1; } },
   ];
   return S;
 }

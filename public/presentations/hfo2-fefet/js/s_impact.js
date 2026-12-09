@@ -30,13 +30,13 @@ export default function (ctx) {
   };
   const _l = new THREE.Vector3();
   ctx.addLabel(S, 'inputs →', 'soft', () => _l.set(-(N * P) / 2 - .9, .4, 0));
-  ctx.addLabel(S, 'column sums = Σ input × weight', 'soft', () => _l.set(0, 1.5, (N + 1) / 2 * P + .2));
+  ctx.addLabel(S, 'column sums = Σ input × weight', 'soft', () => ctx.stack() ? _l.set(0, -.1, (N + 1) / 2 * P + 1.2) : _l.set(0, 1.5, (N + 1) / 2 * P + .2));
 
   S.beats = [{
     title: 'Societal Impact', head: 'Memory that computes where it stores.',
     sub: `Every square is one FeFET holding a weight in its grains. Inputs run along the rows and each column adds up input × weight in one step, with no data hauled anywhere.
       <ul><li>Improved energy-to-compute for AI hardware</li><li>Faster, lower-energy edge devices</li><li>Synapses and neurons</li><li>TCAM (ternary content-addressable memory)</li><li>Embedded non-volatile memory</li></ul>`,
-    cam: [6.4, 7.6, 11.4], tgt: [0, .2, .6], shift: -230,
+    cam: [6.4, 7.6, 11.4], tgt: [0, .2, .6], shift: -230, m: { cam: [3.4, 10, 9.4], tgt: [0, .2, .9], aspect: 1.2 },
   }];
   return S;
 }

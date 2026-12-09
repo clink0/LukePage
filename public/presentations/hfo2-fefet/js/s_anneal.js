@@ -93,8 +93,10 @@ export default function (ctx) {
   }
 
   const _l = new THREE.Vector3();
-  ctx.addLabel(S, 'With TiN cap', '', () => _l.set(A.g.position.x, filmH() + 1.5, -1.4), i => i > 0);
-  ctx.addLabel(S, 'No cap', '', () => _l.set(B.g.position.x, filmH() + 1.5, -1.4), i => i > 0);
+  // above the back edge of each film; just behind it, low, when the films are stacked front to back
+  const tag = F => vert ? _l.set(F.g.position.x, filmH() + .35, F.g.position.z - F.film.D / 2 - .25) : _l.set(F.g.position.x, filmH() + 1.5, -1.4);
+  ctx.addLabel(S, 'With TiN cap', '', () => tag(A), i => i > 0);
+  ctx.addLabel(S, 'No cap', '', () => tag(B), i => i > 0);
   ctx.addLabel(S, 'TiN', 'soft', () => _l.set(A.g.position.x + A.film.W / 2 + .35, A.capM.position.y, 1.4), i => i === 0 && A.drop < .05);
   ctx.addLabel(S, 'HfO₂', 'soft', () => _l.set(A.g.position.x + A.film.W / 2 + .4, filmH() / 2, 1.4), i => i === 0);
   ctx.addLabel(S, 'Si', 'soft', () => _l.set(A.g.position.x + A.film.W / 2 + .4, -.16, 1.4), i => i === 0);
@@ -112,8 +114,16 @@ export default function (ctx) {
     if (hold > 0 && (hold -= dt) <= 0) runAll(false);
     draw();
   };
+  let vert = false;
+  const place = two => {
+    vert = two && ctx.stack();
+    B.g.visible = two;
+    A.g.position.set(two && !vert ? -2.1 : 0, 0, vert ? -1.75 : 0);
+    B.g.position.set(vert ? 0 : 2.1, 0, vert ? 1.75 : 0);
+  };
+  S.onLayout = () => place(B.g.visible);
   const layout = two => () => {
-    B.g.visible = two; A.g.position.x = two ? -2.1 : 0; B.g.position.x = 2.1;
+    place(two);
     for (const F of films) { F.drop = 1; F.state = 'idle'; F.heat = 0; F.film.reset(seed, filmH()); F.film.paint(); }
     hold = 1.3;
   };
@@ -124,10 +134,10 @@ export default function (ctx) {
       cam: [0, 5.6, 7.4], tgt: [0, 0, 0], panel, enter: layout(false) },
     { title: T, head: 'On cooling, each grain picks a phase. The cap decides which.',
       sub: 'Same grain map, same anneal. Without a cap, grains relax to monoclinic and swell (the raised columns). Under TiN they are clamped, the swelling is blocked, and most land in the polar orthorhombic phase with random up/down domains. The cap lifts off at the end so you can look.',
-      cam: [0, 8.0, 12.2], tgt: [0, 0, .3], shift: 160, panel, enter: layout(true) },
+      cam: [0, 8.0, 12.2], tgt: [0, 0, .3], shift: 160, m: { cam: [0, 10.5, 5.4], tgt: [0, 0, .1], aspect: 1.15, fit: .85 }, panel, enter: layout(true) },
     { title: T, head: 'The window is narrow. Try to leave it.',
       sub: 'Thick films and hot anneals grow big grains that turn monoclinic even under the cap. Anneal too cold and the film never finishes crystallizing. Thin, capped, around 500–650 °C is the sweet spot. This is a qualitative model of the reported trends, not a fit.',
-      cam: [0, 8.0, 12.2], tgt: [0, 0, .3], shift: 160, panel, enter: layout(true) },
+      cam: [0, 8.0, 12.2], tgt: [0, 0, .3], shift: 160, m: { cam: [0, 10.5, 5.4], tgt: [0, 0, .1], aspect: 1.15, fit: .85 }, panel, enter: layout(true) },
   ];
   return S;
 }
