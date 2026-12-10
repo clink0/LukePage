@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hafnium Oxide FeFETs</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+  :root{--bg:#faf9f6;--ink:#151515;--mute:#6d6a66;--crimson:#9d2235;--line:#cfcac2}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+    font-family:"Aptos","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif}
+  canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+  canvas#gl:active{cursor:grabbing}
+  #veil{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none}
+  .head{position:fixed;left:56px;right:56px;top:34px;pointer-events:none;transition:opacity .4s}
+  .head h1{font-family:"Times New Roman",Times,serif;font-weight:400;font-size:46px;margin:0 0 12px;letter-spacing:-.2px}
+  .head .rule{height:4px;background:var(--crimson)}
+  .hero{position:fixed;left:56px;top:50%;transform:translateY(-50%);width:min(620px,46vw);pointer-events:none;transition:opacity .5s}
+  .hero .rule{height:5px;background:var(--crimson)}
+  .hero h1{font-family:"Times New Roman",Times,serif;font-weight:400;font-size:clamp(44px,5.4vw,82px);line-height:1.02;margin:34px 0 36px;letter-spacing:-.5px}
+  .hero p{font-family:"Times New Roman",Times,serif;font-size:23px;line-height:1.3;margin:22px 0 0}
+  .hero p.by{color:var(--mute);font-size:19px}
+  .caption{position:fixed;left:56px;bottom:84px;width:min(450px,36vw);pointer-events:none;transition:opacity .3s;
+    text-shadow:0 0 10px var(--bg),0 0 10px var(--bg),0 0 18px var(--bg),0 0 26px var(--bg)}
+  .caption b{display:block;font-size:23px;line-height:1.28;font-weight:700}
+  .caption span{display:block;font-size:15px;line-height:1.48;color:#55524e;margin-top:10px}
+  .caption ul{margin:10px 0 0;padding-left:18px;font-size:16px;line-height:1.6;font-weight:600}
+  .rail{position:fixed;left:0;right:0;bottom:34px;display:flex;justify-content:center;gap:7px;align-items:center;pointer-events:none}
+  .rail i{width:7px;height:7px;border-radius:50%;background:#d6d2cb;cursor:pointer;transition:all .3s;pointer-events:auto}
+  .rail i.on{background:var(--crimson);width:22px;border-radius:4px}
+  .rail i.gap{width:1px;height:13px;background:#d6d2cb;border-radius:0;cursor:default;margin:0 5px}
+  .hint{position:fixed;right:56px;bottom:28px;font-size:12.5px;color:var(--mute)}
+  #focusHint{position:fixed;right:56px;bottom:54px;font-size:12.5px;font-weight:600;color:var(--crimson)}
+  kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:1px 7px;background:#fff;color:var(--ink)}
+  .lbl{position:fixed;left:0;top:0;font-size:14px;font-weight:600;pointer-events:none;white-space:nowrap;transition:opacity .3s;opacity:0;
+    text-shadow:0 0 6px var(--bg),0 0 10px var(--bg)}
+  .lbl.serif{font-family:"Times New Roman",Times,serif;font-style:italic;font-size:22px;font-weight:700}
+  .lbl.tier{color:#fff;text-shadow:none;text-align:center;font-size:15px;line-height:1.2}
+  .lbl.tier small{display:block;font-weight:400;font-size:12.5px;opacity:.92}
+  .lbl.soft{color:var(--mute);font-weight:500}
+  .panel{position:fixed;right:56px;top:140px;width:400px;transition:opacity .4s}
+  .panel canvas{width:400px;display:block}
+  .panel .row{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+  .panel input[type=range]{flex:1;accent-color:var(--crimson);min-width:100px}
+  button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+  button:hover{border-color:#a9a39a}
+  button.on{background:var(--crimson);border-color:var(--crimson);color:#fff}
+  .panel h3{font-family:"Times New Roman",Times,serif;font-weight:400;font-size:24px;margin:0 0 4px}
+  .panel .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin-top:16px}
+  .panel .kv span:nth-child(odd){color:var(--mute)}
+  .panel .kv span:nth-child(even){font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:6px;margin-right:12px;font-size:13px;color:var(--ink)}
+  .chip i{width:11px;height:11px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.25)}
+  .chip i.sq{border-radius:2px}
+  .hidden{opacity:0 !important;pointer-events:none !important}
+  /* touch screens: on-screen back/next instead of keyboard hints */
+  .nav{display:none}
+  #count{display:none;position:fixed;left:50%;bottom:30px;transform:translateX(-50%);font-size:13px;font-weight:600;color:var(--mute)}
+  @media (pointer:coarse){
+    .hint,#focusHint{display:none}
+    .nav{display:flex;align-items:center;justify-content:center;position:fixed;bottom:14px;width:52px;height:52px;padding:0;border-radius:50%;
+      font-size:28px;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.08);-webkit-tap-highlight-color:transparent}
+    #prevBtn{left:14px} #nextBtn{right:14px;background:var(--crimson);border-color:var(--crimson);color:#fff}
+    .rail{bottom:34px}
+  }
+  /* small screens (phones, small embeds): same layout, scaled down */
+  @media (max-width:900px),(max-height:520px){
+    .head{left:20px;right:20px;top:14px} .head h1{font-size:28px;margin-bottom:8px} .head .rule{height:3px}
+    .hero{left:24px;width:min(620px,58vw)} .hero h1{font-size:clamp(30px,6vw,82px);margin:16px 0 18px}
+    .hero p{font-size:16px;margin-top:12px} .hero p.by{font-size:14px}
+    .caption{left:20px;bottom:76px;width:min(330px,42vw)} .caption b{font-size:16px} .caption span{font-size:12px;margin-top:6px}
+    .caption ul{font-size:12px;line-height:1.45}
+    .panel{right:20px;top:64px;transform:scale(.6);transform-origin:top right}
+    .lbl{font-size:11px} .lbl.serif{font-size:16px} .lbl.tier{font-size:12px} .lbl.tier small{font-size:10px}
+    .hint{right:20px;bottom:12px} #focusHint{right:20px;bottom:34px}
+  }
+  /* short landscape phones: both buttons bottom-left so the side panel can reach the bottom-right corner */
+  @media (pointer:coarse) and (max-height:520px){ #nextBtn{right:auto;left:74px} }
+  @media (max-width:600px){ .rail{display:none} #count{display:block} }
+  /* ---- phones held upright (html.stack, set from JS): scene on top, a scrolling sheet of text and controls below ---- */
+  #sheet{display:contents} #navfade,.hero .start{display:none}
+  html.stack .head{left:18px;right:18px;top:calc(12px + env(safe-area-inset-top))}
+  html.stack .head h1{font-size:25px;line-height:1.12;margin:0 0 9px}
+  html.stack .head .rule{height:3px;background:linear-gradient(to right,var(--crimson) var(--progress,0%),#e4dfd7 var(--progress,0%));transition:background .3s}
+  html.stack #sheet{display:block;position:fixed;left:0;right:0;bottom:0;max-height:56%;z-index:5;box-sizing:border-box;overflow-y:auto;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:var(--bg);border-top:1px solid #e6e1d9;
+    border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(40,30,20,.06);padding:20px 20px calc(96px + env(safe-area-inset-bottom))}
+  html.stack #sheet > *{max-width:540px;margin-left:auto;margin-right:auto}
+  html.stack #sheet.fresh > :not(.hidden){animation:rise .35s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  html.stack .caption,html.stack .panel,html.stack .hero{position:static;width:auto;transform:none;text-shadow:none;transition:none}
+  html.stack .caption.hidden,html.stack .panel.hidden,html.stack .hero.hidden{display:none}
+  html.stack .caption b{font-size:19px;line-height:1.3}
+  html.stack .caption span{font-size:15px;line-height:1.55;margin-top:8px}
+  html.stack .caption ul{font-size:14.5px;line-height:1.55}
+  html.stack .panel{margin-top:18px;padding-top:16px;border-top:1px solid #ebe7e0}
+  html.stack .panel canvas{width:100%;height:auto !important}
+  html.stack .panel .row{font-size:13.5px}
+  html.stack .panel h3{font-size:22px}
+  html.stack button{font-size:14px;padding:8px 14px}
+  html.stack .hero h1{font-size:42px;margin:16px 0 18px}
+  html.stack .hero p{font-size:19px;margin-top:14px}
+  html.stack .hero p.by{font-size:16px}
+  html.stack .hero .start{display:block;font-family:inherit;font-size:14px;color:var(--mute);margin-top:22px}
+  html.stack .rail,html.stack .hint,html.stack #focusHint{display:none !important}
+  html.stack .nav{display:flex;align-items:center;justify-content:center;position:fixed;z-index:7;bottom:calc(16px + env(safe-area-inset-bottom));
+    width:54px;height:54px;padding:0;border-radius:50%;font-size:30px;line-height:1;box-shadow:0 2px 12px rgba(0,0,0,.1);-webkit-tap-highlight-color:transparent}
+  html.stack #prevBtn{left:18px;right:auto}
+  html.stack #nextBtn{right:18px;left:auto;background:var(--crimson);border-color:var(--crimson);color:#fff}
+  html.stack #count{display:block;z-index:7;bottom:calc(34px + env(safe-area-inset-bottom))}
+  html.stack #navfade{display:block;position:fixed;left:0;right:0;bottom:0;z-index:6;pointer-events:none;height:calc(92px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top,var(--bg) 64%,rgba(250,249,246,0))}
+  html.stack .lbl{font-size:12px} html.stack .lbl.serif{font-size:17px} html.stack .lbl.tier{font-size:10px} html.stack .lbl.tier small{display:none}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"./vendor/three/three.module.min.js",
+  "three/addons/":"./vendor/three/addons/"
+}}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="veil"></div>
+<div class="head" id="head"><h1 id="title"></h1><div class="rule"></div></div>
+<div id="sheet">
+<div class="hero hidden" id="hero">
+  <div class="rule"></div>
+  <h1>Hafnium Oxide FeFETs</h1>
+  <div class="rule"></div>
+  <p>The introduction of a layer of HfO<sub>2</sub> in the gate of a FET to usher in a new compute paradigm</p>
+  <p class="by">By Luke Bray</p>
+  <p class="start">Tap <b>›</b> or swipe to begin. Drag the model to turn it.</p>
+</div>
+<div class="caption" id="caption"><b></b><span></span></div>
+</div>
+<div class="rail" id="rail"></div>
+<div id="focusHint">Click the page to use the keyboard</div>
+<div class="hint"><kbd>space</kbd> next &nbsp; <kbd>←</kbd> back &nbsp; drag to orbit &nbsp; scroll to zoom</div>
+<button class="nav" id="prevBtn" aria-label="Previous">‹</button>
+<button class="nav" id="nextBtn" aria-label="Next">›</button>
+<div id="count"></div>
+<div id="navfade"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
