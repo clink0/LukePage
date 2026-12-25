@@ -43,9 +43,17 @@ table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}caption
 dialog{border:0;border-radius:32px;background:#f4f6fa;color:#0b0d13;padding:28px;width:min(800px,calc(100vw - 24px));max-height:calc(100% - 28px);overflow-y:auto}dialog::backdrop{background:rgba(5,6,8,.72)}dialog h2{font-size:clamp(32px,5vw,46px);padding-right:50px}dialog p{color:#4a5263;margin-top:8px;font-size:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:20px}.grid button{background:#0b0d13;color:#fff;border-radius:24px;padding:8px 8px 16px;text-align:left;line-height:1.25;font-size:18px}.grid img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:18px;margin-bottom:10px;background:radial-gradient(#3a4256,#10131b 75%)}.grid span{display:block;font-weight:500;font-size:15px;color:#b9c1d0;margin-top:4px}.grid button>*{margin-left:8px;margin-right:8px}.grid img{margin:0 0 10px;}
 ol.real{list-style:none;counter-reset:s;padding:0;margin:20px 0 0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}ol.real li{counter-increment:s;background:#fff;border-radius:22px;padding:18px}ol.real li::before{content:counter(s);display:block;font-size:40px;line-height:1;font-weight:600;letter-spacing:-.05em;color:#0a7a4e;margin-bottom:8px}
-.txt .b.l{margin-top:18px}
+#plist{list-style:none;margin:18px 0 0;padding:0}#plist li{display:flex;align-items:center;gap:12px;border-top:1px solid #cdd3de;padding:10px 0}#plist div{flex:1}#plist b{font-weight:600;font-size:19px;letter-spacing:-.02em}#plist span{display:block;color:#4a5263;font-size:16px}
+dialog .b{background:#dfe3eb;color:#0b0d13}dialog .b.go{background:var(--mint)}dialog h3{font-size:26px;margin-top:28px}#pmsg{font-weight:600}dialog .fineprint{font-size:15px}
 @media(max-width:899px) and (orientation:portrait),(max-width:759px){#part{left:12px;right:12px;top:auto;bottom:194px;width:auto;max-height:40%;padding:16px 18px}#part h2{font-size:24px}#part p{margin-top:4px}#part .line,#part .count{margin-top:10px}#result{left:12px;right:12px;top:auto;bottom:12px;width:auto;max-width:560px;margin:0 auto;max-height:66%}}
 @media(max-width:759px){.top{padding:8px 10px;gap:6px}.top h1{display:none}.b{padding:0 14px;font-size:15px;min-height:44px}.b.sq{width:44px}#info{left:12px;top:62px;max-width:230px}#info b{font-size:32px}#tray button{width:88px}#tray img{height:52px}#tray,#hts{padding-left:12px}#result{padding:18px 18px 20px}#result h2{font-size:26px}.facts b{font-size:22px}#key{display:none}#hud{bottom:26px}}
+.facts{grid-template-columns:1fr .8fr 1.1fr}.facts b{white-space:nowrap;font-size:24px}
+@media(max-width:380px){.top .b{padding:0 11px;font-size:14px}.top .b.sq{padding:0;width:42px;flex:none}.facts b{font-size:20px}dialog{padding:22px 18px}}
+@media(max-width:759px){body:has(#part:not([hidden])) #bal{visibility:hidden}#result{max-height:72%}}
+/* phones held sideways, and very short windows */
+@media(max-height:560px){.top{padding:8px 16px}.top h1{font-size:22px}#info{top:62px;max-width:210px}#info b{font-size:26px}#info span{font-size:15px}#bal{margin-top:6px;font-size:15px;padding:8px 13px}#key{display:none}
+#hts{padding-bottom:7px}#tray{padding-bottom:9px}#tray button{width:88px;padding:3px 4px 7px;font-size:14px;border-radius:18px}#tray img{height:40px}#bottom{padding-top:10px}
+#part,#result{left:auto;right:12px;top:62px;bottom:auto;width:310px;margin:0;padding:16px 18px;max-height:calc(100% - 72px)}#result{top:12px;max-height:calc(100% - 24px);width:min(350px,46%)}#part h2,#result h2{font-size:24px}.facts{margin-top:10px}.facts b{font-size:20px}.facts span{font-size:14px}.bar{margin:10px 0 4px}.tip{margin-top:10px!important;padding:10px 13px}.line{margin-top:10px}#toast{bottom:150px}#hud{bottom:18px}#hud b{font-size:52px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -58,10 +66,11 @@ ol.real{list-style:none;counter-reset:s;padding:0;margin:20px 0 0;display:grid;g
 <div id="bottom"><div id="hts" role="group" aria-label="Drop height"></div><div id="tray" aria-label="Parts"></div></div>
 <div id="toast" role="status"></div>
 <dialog id="dideas"><button class="x" type="button" data-x aria-label="Close">×</button><h2>Start from a design</h2><p>Drop it, see what breaks, then make it better.</p><div class="grid" id="igrid"></div></dialog>
-<dialog id="dreal"><button class="x" type="button" data-x aria-label="Close">×</button><h2>Now build it for real</h2><p>Use this page to test your idea first. It’s a lot cheaper than eggs.</p>
-<ol class="real"><li>Print the rubbery parts in TPU. Print the light parts in foamy LW-PLA. Doing one plastic at a time is easiest.</li><li>Print the egg pod in normal PLA. Measure your egg first, since eggs come in different sizes. Leave room for a little padding.</li><li>Glue or tape the parts together. TPU and PLA don’t stick well on their own.</li><li>Test with a hard-boiled egg. Drop it, look at what broke, and change just one thing. Then try again!</li></ol>
+<dialog id="dreal"><button class="x" type="button" data-x aria-label="Close">×</button><h2>Print your lander</h2><p>Here’s everything this design needs. Each part is its own file, so you can use the right plastic.</p>
+<ul id="plist"></ul><div class="line"><button class="b go" id="pall" type="button">Save all the parts</button><span id="pmsg" role="status"></span></div>
+<h3>How to build it</h3><ol class="real"><li>Open the files in Bambu Studio on a computer. Print all the TPU parts together. Then the foamy parts. Then the PLA parts.</li><li>The parts already lie flat, so you don’t need supports. If a file name says “print-4”, make 4 copies.</li><li>Wrap the egg in a little padding. Put it in the pod. Press the lid onto the posts and tape it shut.</li><li>Glue the parts together, with an adult. TPU and PLA don’t stick well on their own, so add tape too.</li><li>Test with a hard-boiled egg. Look at what broke, change just one thing, and try again!</li><li id="extra"></li></ol>
 <p class="tip">Drop it outside, with an adult. Never climb on a roof or lean out of a window.</p>
-<p style="font-size:15px">This is a game, so real drops won’t match the numbers exactly. The ideas are real: heavy end down, fins up high, soft feet, slow fall.</p></dialog>
+<p class="fineprint">The pod fits an egg up to 48 mm wide and 60 mm long, plus padding. Measure yours first! This is a game, so real drops won’t match the numbers exactly.</p></dialog>
 <script src="vendor/three.min.js"></script>
 <script>
 {
@@ -163,6 +172,58 @@ function advance(s,dt){
   return s;
 }
 
+/* ---------- real, printable versions of the parts, in millimeters, already laid flat ---------- */
+const PRINT={
+  base:{n:'Egg pod, bottom',m:'PLA',file:'egg-pod-bottom'},lid:{n:'Egg pod, lid',m:'PLA',file:'egg-pod-lid'},cap:{n:'Parachute cap',m:'PLA',file:'parachute-cap'},
+  tube:{n:'Tube',m:'LW-PLA',file:'tube'},nose:{n:'Nose cone',m:'LW-PLA',file:'nose-cone'},dish:{n:'Air dish',m:'LW-PLA',file:'air-dish'},fin:{n:'Fin',m:'LW-PLA',file:'fin'},brake:{n:'Air brake',m:'LW-PLA',file:'air-brake'},
+  bumper:{n:'Bumper',m:'TPU',file:'bumper'},leg:{n:'Springy leg',m:'TPU',file:'springy-leg'},ball:{n:'Side bumper',m:'TPU',file:'side-bumper'}};
+const MATS={PLA:'Normal PLA','LW-PLA':'Foamy LW-PLA',TPU:'Rubbery TPU'};
+/* which pieces a design needs, and how many of each */
+function pieces(D){
+  const c={},add=(k,n=1)=>c[k]=(c[k]||0)+n;
+  for(const q of D){if(q.t==='pod'){add('base');add('lid')}else if(q.t==='chute')add('cap');else if(q.t!=='weight')add(q.t);for(const e of q.sides||[])add(e.t,e.n)}
+  return Object.keys(PRINT).filter(k=>c[k]).map(k=>({k,n:c[k]}));
+}
+/* builds one piece with the Manifold engine, which always makes a solid, watertight shape */
+function solidPiece(M,CS,k){
+  const bin=new Set(),T=m=>(bin.add(m),m),cyl=(h,a,b=a,x=0,y=0,z=0,s=64)=>T(T(M.cylinder(h,a,b,s)).translate([x,y,z])),box=(x0,y0,z0,x1,y1,z1)=>T(T(M.cube([x1-x0,y1-y0,z1-z0])).translate([x0,y0,z0])),
+    flat=(P,h)=>T(M.extrude(T(new CS([P],'EvenOdd')),h)),all=a=>T(M.union(a)),cut=(a,b)=>T(a.subtract(all(b)));
+  const five=f=>[0,1,2,3,4].map(i=>f(Math.cos(i*Math.PI*.4)*28.4,Math.sin(i*Math.PI*.4)*28.4)),R={
+    base:()=>all([cyl(6,32),...five((x,y)=>cyl(74,2.8,2.8,x,y,4,32))]),                         // the posts reach 4 mm into the lid
+    lid:()=>cut(cyl(6,32),five((x,y)=>cyl(9,3.05,3.05,x,y,1.6,32))),
+    cap:()=>cut(cyl(4,21),Array.from({length:8},(_,i)=>cyl(9,1.7,1.7,Math.cos(i*Math.PI/4)*16.5,Math.sin(i*Math.PI/4)*16.5,-2,24))),
+    tube:()=>cut(all([cyl(60,13),cyl(2,20),cyl(7,20,13,0,0,2),cyl(2,20,20,0,0,58),cyl(7,13,20,0,0,51)]),[cyl(64,11,11,0,0,-2)]),
+    nose:()=>T(M.revolve(T(new CS([[[0,0],[32,0],[31,8],[27.5,19],[21.5,31],[13,42],[5.5,48.5],[0,50]]],'EvenOdd')),64)),
+    dish:()=>all([cyl(1.6,80,80,0,0,0,96),cyl(6,20),cut(cyl(4.5,80,80,0,0,0,96),[cyl(9,78,78,0,0,-2,96)]),box(-79,-1,0,79,1,4.5),box(-1,-79,0,1,79,4.5)]),
+    fin:()=>all([flat([[0,-26],[46,-34],[46,-9],[16,30],[0,30]],2.2),box(-2,-26,0,1.5,30,8)]),
+    brake:()=>all([flat([[0,-9],[14,-17],[76,-22.5],[80,-18],[80,18],[76,22.5],[14,17],[0,9]],2.4),box(-2,-10,0,1.5,10,9),box(0,-1.2,0,60,1.2,5)]),
+    bumper:()=>all([cyl(3.5,32),...Array.from({length:7},(_,i)=>{const a=i*Math.PI/3,r=i<6?21.2:0,x=Math.cos(a)*r,y=Math.sin(a)*r;return cut(cyl(28,10.7,10.7,x,y,2,48),[cyl(40,8.6,8.6,x,y,3.5,48)])})]),
+    ball:()=>T(T(T(M.sphere(18,64)).translate([0,0,13])).trimByPlane([0,0,1],0)),
+    leg:()=>{const P=[[0,0],[10,6.5],[21,11],[33,12],[46,8.5],[57,1.5],[66,-6],[73,-17],[77,-30],[78,-44]];
+      return all([...P.slice(1).map((p,i)=>T(M.hull([cyl(9,2.6,2.6,...P[i],0,24),cyl(9,2.6,2.6,...p,0,24)]))),box(-3,-8,0,1.5,8,9),T(M.hull([cyl(9,3,3,71,-46,0,24),cyl(9,3,3,85,-46,0,24)]))])}};
+  const m=R[k](),g=m.getMesh(),V=g.vertProperties,I=g.triVerts,s=g.numProp,n=I.length/3,b=new DataView(new ArrayBuffer(84+n*50)),low=m.boundingBox().min[2];b.setUint32(80,n,true);
+  for(let t=0,o=84;t<n;t++,o+=50){
+    const q=[0,1,2].map(c=>[0,1,2].map(a=>V[I[t*3+c]*s+a]-(a===2?low:0))),e=q[1].map((v,a)=>v-q[0][a]),f=q[2].map((v,a)=>v-q[0][a]),N=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]],l=Math.hypot(...N)||1;
+    [...N.map(v=>v/l),...q.flat()].forEach((v,i)=>b.setFloat32(o+i*4,v,true));
+  }
+  for(const x of bin)x.delete();return new Uint8Array(b.buffer);
+}
+/* a plain zip file, so all the parts come down in one go */
+function zip(files){
+  const tab=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0}),crc=d=>{let c=~0;for(const x of d)c=tab[(c^x)&255]^(c>>>8);return ~c>>>0};
+  const out=[],dir=[];let at=0,size=0;
+  const rec=(sig,n)=>{const v=new DataView(new ArrayBuffer(n));v.setUint32(0,sig,true);return v},push=x=>{const u=x instanceof Uint8Array?x:new Uint8Array(x.buffer);out.push(u);at+=u.length};
+  for(const f of files){
+    const name=new TextEncoder().encode(f.name),c=crc(f.data),h=rec(0x04034b50,30),L=f.data.length;
+    h.setUint16(4,20,true);h.setUint16(12,0x5c21,true);h.setUint32(14,c,true);h.setUint32(18,L,true);h.setUint32(22,L,true);h.setUint16(26,name.length,true);
+    const e=rec(0x02014b50,46);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(14,0x5c21,true);e.setUint32(16,c,true);e.setUint32(20,L,true);e.setUint32(24,L,true);e.setUint16(28,name.length,true);e.setUint32(42,at,true);
+    dir.push(new Uint8Array(e.buffer),name);push(h);push(name);push(f.data);
+  }
+  const start=at;for(const d of dir){push(d);size+=d.length}
+  const z=rec(0x06054b50,22);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,size,true);z.setUint32(16,start,true);push(z);
+  return new Blob(out,{type:'application/zip'});
+}
+
 const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const toast=t=>{$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),2600)};
@@ -203,7 +264,7 @@ function eggMesh(){return G('egg',()=>{const p=[];for(let i=0;i<=28;i++){const a
 /* one stack part, with its bottom at y = 0 */
 function stackPart(t,down){
   const g=new THREE.Group(),p=PARTS[t];g.userData.t=t;
-  if(t==='pod'){mesh(pipe(3.2,2.2,.6),M.hard,g);mesh(pipe(3.2,2.4,.6),M.hard,g,0,6.4);for(let k=0;k<5;k++){const a=k*Math.PI*.4;mesh(G('post',()=>new THREE.CylinderGeometry(.24,.24,6,10)),M.hard,g,Math.cos(a)*2.85,3.5,Math.sin(a)*2.85)}g.userData.egg=mesh(eggMesh(),M.egg,g,0,3.5)}
+  if(t==='pod'){for(const y of [.3,6.7])mesh(G('floor',()=>new THREE.CylinderGeometry(3.2,3.2,.6,48)),M.hard,g,0,y);for(let k=0;k<5;k++){const a=k*Math.PI*.4;mesh(G('post',()=>new THREE.CylinderGeometry(.24,.24,6,10)),M.hard,g,Math.cos(a)*2.85,3.5,Math.sin(a)*2.85)}g.userData.egg=mesh(eggMesh(),M.egg,g,0,3.5)}
   if(t==='bumper'){const q=new THREE.Group();g.add(q);g.userData.squash=q;mesh(G('bcap',()=>new THREE.CylinderGeometry(3.2,3.2,.35,48)),M.tpu,q,0,2.82);for(let k=0;k<7;k++){const a=k*Math.PI/3,r=k<6?2.12:0;mesh(pipe(1.08,.72,2.7),M.tpu,q,Math.cos(a)*r,0,Math.sin(a)*r)}}
   if(t==='tube'){mesh(G('tube',()=>new THREE.CylinderGeometry(1.3,1.3,6,36)),M.foam,g,0,3);for(const y of [.2,5.8])mesh(G('cuff',()=>new THREE.CylinderGeometry(1.55,1.55,.4,36)),M.hard,g,0,y)}
   if(t==='weight'){const c=mesh(G('nut',()=>{const s=new THREE.Shape();for(let k=0;k<6;k++){const a=k*Math.PI/3;s[k?'lineTo':'moveTo'](Math.cos(a)*2.4,Math.sin(a)*2.4)}const h=new THREE.Path();h.absarc(0,0,1.15,0,Math.PI*2,true);s.holes.push(h);const e=new THREE.ExtrudeGeometry(s,{depth:1.3,bevelEnabled:true,bevelSize:.14,bevelThickness:.15,bevelSegments:3,curveSegments:24});e.rotateX(-Math.PI/2);e.translate(0,.15,0);return e}),M.steel,g)}
@@ -230,7 +291,8 @@ const rings=[],zone=new THREE.Group();scene.add(zone);{
   const f=mesh(new THREE.CircleGeometry(900,64),new THREE.MeshBasicMaterial({color:0x0d1017}),zone,0,-.12);f.rotation.x=-Math.PI/2;const gr=new THREE.GridHelper(600,60,0x2f3a52,0x1d2433);gr.position.y=-.06;zone.add(gr);
   for(const [r,o] of [[14,.9],[30,.35]]){const q=mesh(new THREE.RingGeometry(r,r+.5,80),new THREE.MeshBasicMaterial({color:0x3ddc97,transparent:true,opacity:o}),zone,0,0);q.rotation.x=-Math.PI/2;rings.push(q)}}
 const ruler=new THREE.Group();scene.add(ruler);
-function measure(h){ruler.clear();mesh(new THREE.BoxGeometry(.35,h*100,.35),new THREE.MeshBasicMaterial({color:0x3ddc97}),ruler,-26,h*50,-22);const st=h<=5?.5:h<=10?1:h<=25?2.5:5;for(let m=st;m<=h+.01;m+=st){mesh(new THREE.BoxGeometry(3,.35,.35),new THREE.MeshBasicMaterial({color:0x3ddc97}),ruler,-24.6,m*100,-22);
+const wipe=()=>{ruler.traverse(o=>{if(o===ruler)return;if(o.isMesh)o.geometry.dispose();o.material?.map?.dispose();o.material?.dispose()});ruler.clear()};
+function measure(h){wipe();mesh(new THREE.BoxGeometry(.35,h*100,.35),new THREE.MeshBasicMaterial({color:0x3ddc97}),ruler,-26,h*50,-22);const st=h<=5?.5:h<=10?1:h<=25?2.5:5;for(let m=st;m<=h+.01;m+=st){mesh(new THREE.BoxGeometry(3,.35,.35),new THREE.MeshBasicMaterial({color:0x3ddc97}),ruler,-24.6,m*100,-22);
   const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.fillStyle='#f4f6fa';g.font='600 66px "Inter Tight",sans-serif';g.textAlign='right';g.fillText(m+' m',246,70);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));s.scale.set(13,4.9,1);s.position.set(-34,m*100,-22);ruler.add(s)}}
 /* a round launch table to build on */
 const table=new THREE.Group();scene.add(table);{const t=mesh(new THREE.CylinderGeometry(15,15.4,1.1,72),mat(0x222734,{roughness:.6}),table,0,-.55);const q=mesh(new THREE.TorusGeometry(15,.12,8,90),new THREE.MeshBasicMaterial({color:0x3ddc97}),table);q.rotation.x=Math.PI/2}
@@ -353,7 +415,7 @@ function finish(){
   <div class="facts"><div><b>${h.speed.toFixed(1)} m/s</b><span>As fast as ${FAST.find(q=>h.speed<q[0])[1]}</span></div><div><b>${Math.round(h.turned*57.3/360*10)/10}</b><span>flips in the air</span></div><div><b>${land}</b><span>how it landed</span></div></div><p class="tip">${tip}</p>
   <div class="line"><button class="b go" type="button" data-a="build">Keep building</button><button class="b l" type="button" data-a="again">Drop again</button>${ok&&nx?`<button class="b l" type="button" data-a="next">Go higher</button>`:''}</div>
   ${log.length>1?`<table><caption>Your last drops</caption>${log.map(l=>`<tr><td>${l[0]} m</td><td>${l[1]} grams</td><td>${l[2]}</td></tr>`).join('')}</table>`:''}`;$('result').hidden=false;$('result').scrollTop=0;$('hud').hidden=true}
-function build(){mode='build';S=null;bitsFly.forEach(b=>scene.remove(b.o));bitsFly=[];goo.visible=canopy.visible=false;ruler.clear();$('hud').hidden=$('result').hidden=true;$('info').hidden=$('bottom').hidden=false;$('bar').style.visibility='';dots.visible=table.visible=true;fresh()}
+function build(){mode='build';S=null;bitsFly.forEach(b=>scene.remove(b.o));bitsFly=[];goo.visible=canopy.visible=false;wipe();$('hud').hidden=$('result').hidden=true;$('info').hidden=$('bottom').hidden=false;$('bar').style.visibility='';dots.visible=table.visible=true;fresh()}
 $('result').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;if(a==='next'){height=HTS[HTS.findIndex(q=>q[0]===height)+1][0];heights();keep()}build();if(a!=='build')drop()};
 
 /* ---------- pictures for the buttons ---------- */
@@ -361,23 +423,54 @@ function shoot(g,w,h,pitch=.25){const s=new THREE.Scene();s.add(g,new THREE.Hemi
 $('tray').innerHTML=Object.entries(PARTS).filter(([k])=>k!=='pod').map(([k,p])=>`<button type="button" data-t="${k}"><img alt="" draggable="false" src="${shoot(p.side?sidePart(k,3):stackPart(k),208,132)}">${p.n}</button>`).join('');
 $('igrid').innerHTML=IDEAS.map((m,i)=>`<button type="button" data-m="${i}"><img alt="" src="${shoot(craft(m[2]()),320,320,.12)}"><div>${m[0]}</div><span>${m[1]}</span></button>`).join('');gl.setPixelRatio(Math.min(devicePixelRatio,2));size();
 $('igrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('dideas').close();letGo();sel=null;view.mine=false;change(()=>D=IDEAS[+b.dataset.m][2]())};
-$('ideas').onclick=()=>$('dideas').showModal();$('real').onclick=()=>$('dreal').showModal();document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+$('ideas').onclick=()=>$('dideas').showModal();document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+
+/* ---------- the "Print it" page: what this design needs, and saving it ---------- */
+$('real').onclick=()=>{
+  letGo();fresh();const L=pieces(D),has=t=>D.some(q=>q.t===t);
+  $('plist').innerHTML=L.map(({k,n})=>`<li><div><b>${PRINT[k].n}</b><span>${MATS[PRINT[k].m]}. Print ${n}.</span></div><button class="b" type="button" data-p="${k}" aria-label="Save ${PRINT[k].n}">Save</button></li>`).join('');
+  const more=[has('chute')?'Parachute: cut a 45 cm circle from a thin plastic bag. Tie 8 strings around the edge, then tie them to the cap.':'',has('weight')?'Steel nut: 8 US quarters weigh about the same. Tape them on tight!':''].filter(Boolean).join(' ');
+  $('extra').textContent=more;$('extra').hidden=!more;$('pmsg').textContent='';$('dreal').showModal();$('dreal').scrollTop=0;
+};
+// the shape engine only loads when someone wants to save
+let eng=null;
+const engine=()=>eng||(eng=(async()=>{const mod=await import('./vendor/manifold.js'),w=await mod.default({locateFile:()=>new URL('vendor/manifold.wasm',location.href).href});w.setup();return w})().catch(e=>{eng=null;throw e}));
+const pname=({k,n})=>`${PRINT[k].m}-${PRINT[k].file}-print-${n}.stl`;
+async function saveAs(name,blob){
+  try{if(parent!==window&&parent.saveFile)return await parent.saveFile(name,blob)}catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);return 'saved';
+}
+const readme=L=>'My egg lander\n\nPrint these:\n'+L.map(p=>`- ${PRINT[p.k].n}: ${p.n}, in ${MATS[PRINT[p.k].m]}`).join('\n')
+  +'\n\nFrom the bottom up:\n'+D.map(q=>'- '+PARTS[q.t].n+(q.sides?.length?' with '+q.sides.map(e=>`${e.n} x ${PARTS[e.t].n}`).join(' and '):'')).join('\n')+'\n';
+let busy=false;
+async function save(L,all){
+  if(busy)return;busy=true;const m=$('pmsg');m.textContent='Making your files…';
+  try{
+    const w=await engine(),f=L.map(p=>({name:pname(p),data:solidPiece(w.Manifold,w.CrossSection,p.k)}));
+    if(all)f.push({name:'READ-ME.txt',data:new TextEncoder().encode(readme(L))});
+    const r=await saveAs(all?'my-egg-lander.zip':f[0].name,all?zip(f):new Blob([f[0].data],{type:'model/stl'}));
+    m.textContent=r==='saved'?'Saved! Check your downloads.':r==='declined'?'Okay, not saved.':all&&r==='rejected_extension'?'Save the parts one at a time here.':'This page can’t save files here.';
+  }catch(e){m.textContent='That didn’t work. Check your internet and try again.'}
+  busy=false;
+}
+$('pall').onclick=()=>save(pieces(D),true);
+$('plist').onclick=e=>{const k=e.target.closest('button')?.dataset.p;if(k)save(pieces(D).filter(p=>p.k===k),false)};
 
 let last=performance.now(),pop=0;
 function tick(now){
   const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(mode==='fall')fall(dt);
-  const portrait=W/H<.95,wide=W>=900&&!portrait;
+  const portrait=W/H<.95,low=H<=560,wide=(W>=900||low)&&!portrait;
   if(mode==='build'){
     const top=body.userData.h+body.position.y;if(!view.mine&&!held){const w=(D.some(q=>q.t==='dish'||q.sides?.some(s=>s.t==='brake'))?24:15);view.dist+=(Math.max(top*2.9,w*2.4/Math.min(1,cam.aspect),44)-view.dist)*Math.min(1,dt*4)}
     view.y+=(top/2-view.y)*Math.min(1,dt*6);lookY=view.y;rings.forEach(r=>r.visible=false);const c=Math.cos(view.pitch),d=view.dist;cam.position.set(Math.sin(view.yaw)*c*d,view.y+Math.sin(view.pitch)*d,Math.cos(view.yaw)*c*d);cam.lookAt(0,view.y,0);
     dW.rotation.y=dA.rotation.y=view.yaw;pop+=dt;nodes.forEach(n=>{n.m.visible=n!==held?.spot;n.m.scale.setScalar(still?1:1+.18*Math.sin(pop*4))});
-    const pn=!$('part').hidden;cam.setViewOffset(W,H,pn&&wide?90:0,W<760||portrait?(pn?H*.2:H*.05):H*.075,W,H);
+    const pn=!$('part').hidden;cam.setViewOffset(W,H,pn&&wide?(low?W*.09:90):0,low?H*.13:W<760||portrait?(pn?H*.2:H*.05):H*.075,W,H);
   }else if(S){rings.forEach(r=>r.visible=true);
     const y=Math.max(3,S.p[1]*100),fallH=S.open>0&&!S.hit?26:0,x=S.p[0]*100,z=S.p[2]*100;lookY=y+fallH*.6;const k=portrait?1.35/Math.max(.45,W/H)*.8:1,d=(62+fallH*2.6)*k;face=face==null?d:lerp(face,d,Math.min(1,dt*3));
-    cam.position.set(x+Math.sin(view.yaw)*face,Math.max(6,lookY+face*.2),z+Math.cos(view.yaw)*face);cam.lookAt(x,lookY+4,z);const card=mode==='done';cam.setViewOffset(W,H,card&&wide?170:0,card&&!wide?H*.26:0,W,H)}
+    cam.position.set(x+Math.sin(view.yaw)*face,Math.max(6,lookY+face*.2),z+Math.cos(view.yaw)*face);cam.lookAt(x,lookY+4,z);const card=mode==='done';cam.setViewOffset(W,H,card&&wide?Math.max(170,W*.21)*(W>1300?.8:1):0,card&&!wide?H*.26:0,W,H)}
   gl.render(scene,cam);requestAnimationFrame(tick)}
 heights();fresh();requestAnimationFrame(tick);
-window.lab={get D(){return D},get S(){return S},get mode(){return mode},IDEAS,set(d){letGo();sel=null;change(()=>D=d)},drop,build,onScreen,spots,make,get B(){return B},get body(){return body},pick(s){sel=s;fresh()},get nodes(){return nodes}};
+window.lab={get D(){return D},get S(){return S},get mode(){return mode},IDEAS,set(d){letGo();sel=null;change(()=>D=d)},drop,build,onScreen,spots,make,get B(){return B},get body(){return body},pick(s){sel=s;fresh()},get nodes(){return nodes},mem:()=>gl.info.memory.geometries+'g/'+gl.info.memory.textures+'t/'+scene.children.length+'o'};
 }
 }
 </script>

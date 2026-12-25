@@ -127,7 +127,7 @@ function run(frame){let last=performance.now();const loop=now=>{const dt=Math.mi
 function boot(save,start){const h=window.claude?.hot;h?.snapshot?.(save);h?.ready?h.ready(d=>start(d||{})):start(h?.data??{})}
 const ss=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 
-/* ---- shared by the three missions ---- */
+/* ---- shared by the missions ---- */
 const LESSON=['','Nozzle temperature','Bed temperature','Flow','Speed','Sharp corners','Strings','The cooling fan','Wet filament'];
 // open a lesson: inside Print Lab the home page does it, on its own this page just goes there
 function openLesson(e,n){e.preventDefault();try{if(parent!==window&&parent.openLesson)return parent.openLesson(n)}catch(x){}location.href=`lesson-${n}.html`}
@@ -180,7 +180,7 @@ function mission(M){
   const key='printlab-missions';let val={},phase='ready',p=0;
   $('sets').innerHTML=M.sets.map(s=>`<div class="set"><label for="${s.id}">${s.name}</label><output id="${s.id}-o" for="${s.id}"></output><input id="${s.id}" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.start}"></div>`).join('');
   const grade=()=>M.sets.map(s=>{const v=val[s.id],r=M.judge?M.judge(s,val):v<s.good[0]?-1:v>s.good[1]?1:0;return {s,r}});
-  const put=(s,v)=>{v=clamp(Number.isFinite(+v)?+v:s.start,s.min,s.max);val[s.id]=v;$(s.id).value=v;$(s.id+'-o').textContent=v+s.unit};
+  const put=(s,v)=>{v=clamp(Number.isFinite(+v)?+v:s.start,s.min,s.max);val[s.id]=v;$(s.id).value=v;$(s.id+'-o').textContent=s.names?s.names[v]:v+s.unit;if(s.names)$(s.id).setAttribute('aria-valuetext',s.names[v])};
   function ready(){phase='ready';p=0;$('report').innerHTML='';$('go').textContent='Print it!';$('again').hidden=true;$('big').innerHTML='';say(M.hello,'var(--cool)');M.reset?.(val)}
   function finish(){
     phase='done';p=1;const g=grade(),won=g.every(x=>x.r===0);

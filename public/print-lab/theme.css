@@ -50,6 +50,34 @@ input[type=range]::-moz-range-thumb{border:0!important;box-shadow:0 0 0 5px #0b0
 .zones .zone{background:#fff;border-radius:24px}.zones .zone b::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:10px;background:var(--mint)}
 .zones .z1 b::before{background:#4cc9f0}.zones .z3 b::before{background:#ff5a36}
 .presets button{white-space:nowrap}
-@media(max-width:520px){.presets button{padding:0 11px;font-size:14px}.presets button::before{display:none}.presets .p1{box-shadow:inset 0 -3px #4cc9f0}.presets .p2{box-shadow:inset 0 -3px var(--mint)}.presets .p3{box-shadow:inset 0 -3px #ff5a36}}
 .zones .zone b{white-space:nowrap}
 @media(min-width:620px){.zones .zone{grid-template-columns:150px minmax(0,1fr)}}
+@media(max-width:619px){.zones .zone{display:block}.zones .zone p{margin-top:4px}}
+/* line the bubbles up with the title */
+#status{left:24px}#bump,#click{left:24px;right:auto;top:auto;bottom:16px}.hint{right:24px}#big{right:24px}
+.hero #status,.hero #bump,.hero #click{left:max(24px,calc(50% - 566px))}
+/* the stage always fills the screen down to the controls */
+.hero{display:flex;flex-direction:column;min-height:calc(100vh - 124px);min-height:calc(100svh - 124px)}.hero>.wrap{width:100%}.hero #scene{flex:1 1 0;height:auto;min-height:340px}#scene canvas{position:absolute;inset:0}
+.hero::after{content:"Scroll down for more";text-align:center;color:#a3abbb;font-weight:500;font-size:15px;padding:0 0 22px}
+@media(min-width:1000px){.hero{min-height:calc(100vh - 62px);min-height:calc(100svh - 62px)}}
+@media(min-width:1000px) and (orientation:landscape){.play #scene canvas{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent),linear-gradient(#000 86%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent),linear-gradient(#000 86%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}}
+@media(min-width:1700px) and (orientation:landscape){.play{grid-template-columns:minmax(0,1fr) 500px}.panel{padding-right:56px}.play .wrap{padding-left:56px}.play #status{left:56px}.set{margin-bottom:14px}}
+/* phones held upright */
+@media(max-width:599px){
+.hero::after{font-size:14px;padding-bottom:18px}.hero{padding-top:18px;min-height:calc(100vh - 130px);min-height:calc(100svh - 130px)}.hero>.wrap{width:100%}.hero #scene{flex:1;height:auto;min-height:250px}.hero .tag{margin-bottom:6px}.hero h1,.play h1{font-size:clamp(31px,9.4vw,40px)}.hero p,.play .lead{font-size:16px;line-height:1.38}
+.wrap{padding:0 20px}#status,.hero #status,#bump,.hero #bump,#click,.hero #click{left:20px}#status{max-width:calc(100% - 40px);font-size:16px;padding:9px 14px}.hint{display:none}
+.crow{grid-template-columns:minmax(0,1fr);gap:0;position:relative}.temp{display:flex;align-items:baseline;gap:7px;min-width:0;font-size:29px}.temp small{margin:0;font-size:15px}
+.ctrl label{position:absolute;right:0;top:9px;font-size:15px;color:#a3abbb}
+.crow.wrap label{right:20px}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}.presets button,.presets button:nth-child(n){padding:0 4px;font-size:15px;min-height:44px}.presets button::before{margin-right:6px;width:8px;height:8px}
+}
+@media(max-width:350px){.presets button{font-size:14px}.presets button::before{display:none}}
+/* phones held sideways, and very short windows */
+@media(min-width:600px) and (max-height:540px){
+.ctrl{padding:6px 0}.crow{grid-template-columns:auto minmax(0,1fr)}.crow>div:last-child{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center}.temp{font-size:26px;min-width:88px}.presets{margin:0;flex-wrap:nowrap}.presets button{min-height:44px;padding:0 12px;font-size:15px}
+.hero{display:block;position:relative;height:100vh;height:100svh;min-height:300px;padding:0}.hero::after{display:none}.hero #scene{position:absolute;left:40%;right:0;top:0;bottom:64px;height:auto;min-height:0;margin:0}.hero>.wrap{position:relative;z-index:1;width:42%;margin:0;padding:18px 0 0 24px}.hero h1,.play h1{font-size:30px}.hero p,.play .lead{font-size:15.5px;line-height:1.36}.hero .key{position:absolute;bottom:72px;left:0;width:42%;gap:2px 14px;padding:0 0 0 24px}
+.hero #status{left:auto;right:24px;top:14px;max-width:calc(100% - 60px);font-size:16px;padding:8px 14px}.hero #bump,.hero #click{left:auto;right:24px;bottom:12px}.hint{display:none}
+.play{display:grid;grid-template-columns:minmax(0,1fr) min(330px,42%);grid-template-rows:auto minmax(0,1fr);height:100vh;height:100svh;min-height:300px;padding:14px 0 0}.play .wrap{margin:0;max-width:none;padding-right:12px}.play .lead{display:none}.play #scene{grid-row:2;grid-column:1;height:auto;min-height:0}.panel{grid-column:2;grid-row:1/3;padding:0 24px 14px 4px;overflow-y:auto;align-self:stretch}.set{margin:0}.set input{height:40px}.play #status{font-size:16px;padding:8px 14px;max-width:calc(100% - 40px)}#big{font-size:28px}
+}
+@media(min-width:1000px) and (orientation:landscape){.play h1{font-size:clamp(38px,4.5vw,64px)}}
+@media(min-width:1000px) and (max-height:540px){.play h1{font-size:34px}}

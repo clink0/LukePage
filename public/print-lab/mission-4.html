@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission 4: The strong hook</title>
+<meta name="description" content="A kid-friendly 3D printing game about slicing for strength. Pick which way up to print a wall hook, how many walls it gets and how full the inside is, watch it print in 3D with its layer lines showing, then hang heavier and heavier weights on it until it snaps. Teaches layer direction, walls and infill.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#0b0d13,#eef1fa);--soft:light-dark(#f1f4fb,#1a1f2e);--muted:light-dark(#4a5170,#aab2cc);--band:#0b0d13;--hot:#ff5a36;--cool:#4cc9f0;--good:#3ddc97}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,40px)}p{margin:0 0 .8em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}section{padding:52px 0}
+button{font:600 16px "Inter Tight",sans-serif;cursor:pointer}:focus-visible{outline:3px solid var(--cool);outline-offset:3px}
+.play{background:var(--band);color:#fff;padding:18px 0 22px}
+.tag{display:inline-block;background:var(--good);color:#0b0d13;border-radius:99px;padding:3px 14px;font-weight:600;font-size:14px;margin-bottom:8px}
+.play h1{font-size:clamp(30px,5.4vw,48px);margin-bottom:.2em}.play .lead{color:#a3abbb;margin:0}
+#scene{position:relative;height:44vh;height:44svh;min-height:290px;margin-top:6px;touch-action:pan-y;cursor:grab}
+#scene canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;top:10px;max-width:min(420px,86%);background:#fff;color:#0b0d13;border-radius:16px;padding:10px 15px;font-weight:600;line-height:1.3;pointer-events:none}
+#status::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot,var(--good));margin-right:8px;vertical-align:-1px}
+#big{position:absolute;right:14px;bottom:10px;font:600 clamp(26px,5vw,44px)/1 "Inter Tight",sans-serif;text-align:right;pointer-events:none}
+#big small{display:block;font:600 15px "Inter Tight",sans-serif;color:#a3abbb;margin-top:4px}
+.panel{padding:14px 20px 0}
+.set{display:grid;grid-template-columns:1fr auto;align-items:end;margin-bottom:6px}
+.set label{font-weight:600}.set output{font:600 22px/1 "Inter Tight",sans-serif}
+.set input{grid-column:1/-1;display:block;width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+.set input::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:var(--track,#3a4256)}
+.set input::-moz-range-track{height:14px;border-radius:99px;background:var(--track,#3a4256)}
+.set input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+.set input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.btns button{min-height:52px;border:0;border-radius:99px;padding:0 26px;font-size:18px;background:var(--good);color:#0b0d13}
+.btns button.b2{background:#222734;color:#fff}
+#report{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+#report li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;background:rgba(255,255,255,.09);border-radius:16px;padding:11px 13px;line-height:1.35}
+#report i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 17px/1 "Inter Tight",sans-serif}
+#report .no i{background:var(--hot);color:#fff}
+#report a{color:#8fe9ff;font-weight:600;display:inline-block;padding:4px 0}
+#report .won{background:var(--good);color:#0b0d13;font-weight:600}#report .won i{background:#fff}
+@media(max-width:600px){.play{padding-top:12px}.play .lead{font-size:16px;line-height:1.4}#scene{height:32svh;min-height:225px}.panel{padding-top:6px}.set{margin-bottom:0}#status{font-size:15px;padding:7px 12px}.btns{margin-top:2px}}
+@media(min-width:760px){body{font-size:19px}#scene{height:52svh}.panel{padding:16px 28px 0}}
+@media(min-width:1000px) and (orientation:landscape){
+.play{display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto 1fr;min-height:100vh;min-height:100svh;padding:22px 0}
+.play .wrap{margin:0;max-width:none}.play #scene{height:auto;min-height:380px;grid-row:2;grid-column:1}
+.panel{grid-column:2;grid-row:1/3;padding:0 26px 0 4px;align-self:center}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+.canvasbox{background:var(--soft);border-radius:24px;overflow:hidden}.canvasbox canvas{display:block;width:100%;height:300px}
+.cap{font-weight:600;font-size:16px;padding:12px 16px 14px;margin:0;max-width:none}.big{font-size:21px;font-weight:600}
+.real{background:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:22px 0 24px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--bg);border-radius:20px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 20px "Inter Tight",sans-serif;margin-bottom:10px}
+.warn{background:var(--hot);color:#1d0600;font-weight:600;border-radius:16px;padding:12px 16px}
+.small{font-size:16px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="play">
+  <div class="wrap"><span class="tag">Mission 4: you are the slicer</span><h1>Print a super strong hook</h1><p class="lead">Which way up should you print it? It matters more than you think! Can your hook hold 10 kilograms?</p></div>
+  <div id="scene"><div id="status" aria-live="polite"></div><div id="big"></div></div>
+  <div class="panel"><div id="sets"></div><div class="btns"><button id="go" type="button">Print it!</button><button id="again" class="b2" type="button" hidden>Change settings</button></div><ul id="report" aria-live="polite"></ul></div>
+</div>
+<section><div class="wrap two">
+  <div><h2>Layers are like string cheese</h2>
+    <p class="big">Peel string cheese, and the strings come apart. Easy!</p>
+    <p class="big">Now grab both ends and pull. That's much harder.</p>
+    <p>A print has strings too. They're the layers. Pulling layers apart is easy. Pulling <b>along</b> them is hard. So lay your print down in a way that makes the layers run along the bend. Move the first slider and watch.</p></div>
+  <div class="canvasbox"><canvas id="grain" role="img" aria-label="A hook seen from the side, with lines that show which way its layers run and where it could split"></canvas><p class="cap" id="graincap"></p></div>
+</div></section>
+<section><div class="wrap two">
+  <div><h2>Walls do the hard work</h2>
+    <p class="big">Think of a cardboard box. The sides hold it up, even when it's empty.</p>
+    <p class="big">A print is like that. Most of the strength is in its skin.</p>
+    <p>Want it stronger? Add walls first. Filling the whole inside takes much longer, and it doesn't help as much.</p></div>
+  <div class="canvasbox"><canvas id="cut" role="img" aria-label="A cut through the hook that shows its walls and the pattern inside"></canvas><p class="cap" id="cutcap"></p></div>
+</div></section>
+<section class="real"><div class="wrap">
+  <h2>Now do it for real</h2>
+  <ol class="steps">
+    <li>Find a small hook model. Put it in Bambu Studio two times.</li>
+    <li>Click one and use <b>Rotate</b> to lay it on its side. Leave the other one on its back.</li>
+    <li>Set 4 walls and 25% infill. Slice it, then look at the layer lines in the preview. Which way do they run?</li>
+    <li>Print both. Try to bend each one with your hands. Which one snaps first?</li>
+  </ol>
+  <p class="warn">Broken plastic can be sharp, so wear safety glasses. Don't trust a printed hook with anything that could hurt someone if it falls.</p>
+  <p class="small">The weights in this game are made up, but the idea is real. People who design real parts always think about which way the layers go.</p>
+</div></section>
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const noise=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function say(msg,col){if($('status').textContent!==msg)$('status').textContent=msg;$('status').style.setProperty('--dot',col)}
+/* sets up the 3D view: dragging, resizing and a slow sway */
+function make3d(fovPhone,fovWide,sorry){
+  const box=$('scene');let gl=null;
+  if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+  if(!gl){const n=document.createElement('p');n.style.cssText='padding:110px 20px 0';n.textContent=sorry;box.append(n);return null}
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445577,.8));
+  const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(3,6,6);scene.add(sun);
+  let sway=0,spin=0,drag=false,px=0;
+  box.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});
+  addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+  addEventListener('pointermove',e=>{if(drag){spin-=(e.clientX-px)*.008;px=e.clientX}});
+  const ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?fovPhone:fovWide;cam.updateProjectionMatrix()});
+  ro.observe(box);
+  return {scene,mat,mesh,ro,seen:()=>box.getBoundingClientRect().bottom>0,
+    view(dt,{base=.3,amp=.18,R=9,y=3,look=1,limit=99}){
+      if(!still)sway+=dt;spin=clamp(spin,-limit,limit);
+      const a=spin+base+amp*Math.sin(sway*.35);cam.position.set(Math.sin(a)*R,y,Math.cos(a)*R);cam.lookAt(0,look,0);gl.render(scene,cam)}};
+}
+/* a sharp 2D canvas that follows its box */
+function canvas(id){
+  const el=$(id),o={x:el.getContext('2d'),w:0,h:0,el};
+  o.ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);o.w=el.clientWidth;o.h=el.clientHeight;el.width=o.w*d;el.height=o.h*d;o.x.setTransform(d,0,0,d,0,0)});
+  o.ro.observe(el);return o;
+}
+const disc=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
+const inkColor=()=>getComputedStyle(document.body).color;
+function run(frame){let last=performance.now();const loop=now=>{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;frame(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+function boot(save,start){const h=window.claude?.hot;h?.snapshot?.(save);h?.ready?h.ready(d=>start(d||{})):start(h?.data??{})}
+const ss=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+
+/* ---- shared by the missions ---- */
+const LESSON=['','Nozzle temperature','Bed temperature','Flow','Speed','Sharp corners','Strings','The cooling fan','Wet filament'];
+// open a lesson: inside Print Lab the home page does it, on its own this page just goes there
+function openLesson(e,n){e.preventDefault();try{if(parent!==window&&parent.openLesson)return parent.openLesson(n)}catch(x){}location.href=`lesson-${n}.html`}
+
+/* the 3D stage: a bed, a nozzle, and a camera you can spin */
+function makeStage(sorry){
+  const box=$('scene');let gl=null;
+  if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+  if(!gl){const n=document.createElement('p');n.style.cssText='padding:90px 20px 0';n.textContent=sorry;box.append(n);return null}
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.localClippingEnabled=true;box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,200);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x3a4256,.85));
+  const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(3,7,5);scene.add(sun);
+  const bed=mesh(new THREE.BoxGeometry(4.6,.2,3.8),mat(0x2a3144,{roughness:.9}),scene,0,-.1);
+  const head=new THREE.Group();scene.add(head);
+  mesh(new THREE.ConeGeometry(.15,.32,24),mat(0xd4a64a,{metalness:.5,roughness:.35}),head,0,.16).rotation.x=Math.PI;
+  mesh(new THREE.BoxGeometry(.5,.28,.44),mat(0xe0563a),head,0,.45);mesh(new THREE.BoxGeometry(.44,.36,.4),mat(0xe8ebf2),head,0,.78);
+  const clip=new THREE.Plane(new THREE.Vector3(0,-1,0),99);
+  const S={box,gl,scene,cam,mat,mesh,bed,head,clip,yaw:0,sway:0,hold:null,grab:null,W:1,H:1};
+  // touch: S.grab(ray) may claim a touch on the printed thing; otherwise dragging spins the view
+  const ray=new THREE.Raycaster();let drag=false,px=0;
+  const aim=e=>{const r=box.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);return ray};
+  box.addEventListener('pointerdown',e=>{if(S.grab&&S.grab(aim(e),true)){S.hold=true;box.style.cursor='grabbing'}else{drag=true;px=e.clientX}});
+  addEventListener('pointermove',e=>{if(S.hold)S.grab(aim(e),false);else if(drag){S.yaw-=(e.clientX-px)*.008;px=e.clientX}});
+  for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{S.hold=null;drag=false;box.style.cursor=''});
+  // a finger that lands on the print should play with it, not scroll the page
+  box.addEventListener('touchmove',e=>{if(S.hold)e.preventDefault()},{passive:false});
+  S.ro=new ResizeObserver(()=>{S.W=box.clientWidth;S.H=box.clientHeight;gl.setSize(S.W,S.H,false);cam.aspect=S.W/S.H;cam.updateProjectionMatrix()});S.ro.observe(box);
+  S.view=(dt,R,y,look,base=.3)=>{if(!still)S.sway+=dt;const a=S.yaw+base+.12*Math.sin(S.sway*.35),k=R*Math.max(1,1.25/cam.aspect);cam.position.set(Math.sin(a)*k,y*k/R,Math.cos(a)*k);cam.lookAt(0,look,0)};
+  S.seen=()=>box.getBoundingClientRect().bottom>0;
+  return S;
+}
+
+/* a round shape printed in layers. f(angle, up 0..1) gives [radius, extra height] */
+function roundShape(H,ROWS,SEGS){
+  const g=new THREE.BufferGeometry(),n=(ROWS+1)*(SEGS+1),pos=new Float32Array(n*3),col=new Float32Array(n*3).fill(1),ix=[];
+  for(let r=0;r<ROWS;r++)for(let s=0;s<SEGS;s++){const a=r*(SEGS+1)+s,b=a+SEGS+1;ix.push(a,b,a+1,b,b+1,a+1)}
+  g.setIndex(ix);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  g.shape=f=>{for(let r=0;r<=ROWS;r++)for(let s=0;s<=SEGS;s++){const a=(s%SEGS)/SEGS*Math.PI*2,u=r/ROWS,[R,dy]=f(a,u,r),i=(r*(SEGS+1)+s)*3;pos[i]=Math.cos(a)*R;pos[i+1]=u*H+dy;pos[i+2]=-Math.sin(a)*R}
+    g.attributes.position.needsUpdate=true;g.computeVertexNormals();
+    const N=g.attributes.normal;for(let r=0;r<=ROWS;r++){const a=r*(SEGS+1),b=a+SEGS,x=N.getX(a)+N.getX(b),y=N.getY(a)+N.getY(b),z=N.getZ(a)+N.getZ(b),l=Math.hypot(x,y,z)||1;for(const i of [a,b])N.setXYZ(i,x/l,y/l,z/l)}
+    g.computeBoundingSphere()};
+  return g;
+}
+
+/* the game: set the sliders, print, look, try again */
+function mission(M){
+  const key='printlab-missions';let val={},phase='ready',p=0;
+  $('sets').innerHTML=M.sets.map(s=>`<div class="set"><label for="${s.id}">${s.name}</label><output id="${s.id}-o" for="${s.id}"></output><input id="${s.id}" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.start}"></div>`).join('');
+  const grade=()=>M.sets.map(s=>{const v=val[s.id],r=M.judge?M.judge(s,val):v<s.good[0]?-1:v>s.good[1]?1:0;return {s,r}});
+  const put=(s,v)=>{v=clamp(Number.isFinite(+v)?+v:s.start,s.min,s.max);val[s.id]=v;$(s.id).value=v;$(s.id+'-o').textContent=s.names?s.names[v]:v+s.unit;if(s.names)$(s.id).setAttribute('aria-valuetext',s.names[v])};
+  function ready(){phase='ready';p=0;$('report').innerHTML='';$('go').textContent='Print it!';$('again').hidden=true;$('big').innerHTML='';say(M.hello,'var(--cool)');M.reset?.(val)}
+  function finish(){
+    phase='done';p=1;const g=grade(),won=g.every(x=>x.r===0);
+    $('report').innerHTML=(won?`<li class="won"><i>★</i><span>${M.won}</span></li>`:'')+g.map(({s,r})=>`<li class="${r?'no':''}"><i>${r?'!':'✓'}</i><span>${r<0?s.low:r>0?s.high:s.ok}${r&&s.lesson?` <a href="lesson-${s.lesson}.html" data-n="${s.lesson}">Play Lesson ${s.lesson}</a>`:''}</span></li>`).join('');
+    if(won){try{const d=JSON.parse(localStorage.getItem(key)||'[]');if(!d.includes(M.n))localStorage.setItem(key,JSON.stringify([...d,M.n]))}catch(e){}try{parent!==window&&parent.missionDone?.()}catch(e){}}
+    $('go').textContent=M.playName||'Print again';$('again').hidden=!M.playName;M.done(val,won,g);
+  }
+  $('report').addEventListener('click',e=>{const a=e.target.closest('[data-n]');if(a)openLesson(e,+a.dataset.n)});
+  for(const s of M.sets)$(s.id).addEventListener('input',e=>{put(s,e.target.value);if(phase!=='ready')ready();else M.reset?.(val)});
+  $('go').onclick=()=>{
+    if(phase==='ready'){phase='print';p=0;$('go').textContent='Skip to the end';M.start(val);say(M.busy,'#ffb347');if(still)finish()}
+    else if(phase==='print')finish();
+    else if(M.playName)M.play();else ready();
+  };
+  $('again').onclick=ready;
+  boot(()=>({val}),d=>{for(const s of M.sets)put(s,d.val?.[s.id]??s.start);ready();
+    run(dt=>{if(phase==='print'){p+=dt/M.time;if(p>=(M.stopAt?.(val)??1))finish()}M.draw(dt,phase,clamp(p,0,1),val)})});
+}
+const gr=canvas('grain'),cu=canvas('cut');
+const S=makeStage('The 3D hook can’t run in this browser. You can still set the sliders and see how you did.');
+const WAYS=['Standing up','On its back','On its side'],LOADS=[2,5,10,15];
+const minutes=v=>Math.round(14+v.walls*5+v.fill*.55);
+const most=v=>15*[.3,.2,1][v.way]*[0,.3,.55,.86,1,1.12,1.2][v.walls]*(v.fill<25?lerp(.6,1,(v.fill-5)/20):lerp(1,1.1,(v.fill-25)/75)); // kilograms
+let best=0;try{best=+localStorage.getItem('printlab-hook')||0}catch(e){}
+let cur={way:1,walls:2,fill:10},hang=null,turn=0,hook,arm,plate,ghost,wall,load,kg={},grainDir={value:null};
+const OUT=[[.25,.42],[.95,.42],[1.12,.5],[1.2,.66],[1.2,1.02],[.98,1.02],[.98,.74],[.9,.66],[.25,.66]]; // the arm, seen from the side
+if(S){
+  grainDir.value=new THREE.Vector3(0,1,0);
+  // stripes that show the layers. They always run across the way it was printed
+  const striped=c=>{const m=S.mat(c,{roughness:.6,side:THREE.DoubleSide,clippingPlanes:[S.clip]});m.onBeforeCompile=s=>{s.uniforms.dir=grainDir;s.vertexShader='varying vec3 vAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvAt=position;');s.fragmentShader='varying vec3 vAt;uniform vec3 dir;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.8+.2*smoothstep(-.35,.35,sin(dot(vAt,dir)*105.));')};return m};
+  const side=P=>{const s=new THREE.Shape();P.forEach(([z,y],i)=>i?s.lineTo(z,y):s.moveTo(z,y));const g=new THREE.ExtrudeGeometry(s,{depth:.7,bevelEnabled:false});g.rotateY(-Math.PI/2);g.translate(.35,0,0);return g};
+  hook=new THREE.Group();S.scene.add(hook);
+  plate=S.mesh(side([[0,0],[.25,0],[.25,2],[0,2]]),striped(0x3ddc97),hook);arm=S.mesh(side(OUT),striped(0x3ddc97),hook);
+  for(const y of [.2,1.75]){const s=S.mesh(new THREE.CylinderGeometry(.09,.09,.02,24),S.mat(0x2a3144),hook,0,y,.256);s.rotation.x=Math.PI/2;s.userData.screw=true}
+  ghost=new THREE.Group();S.scene.add(ghost);const gm=new THREE.MeshBasicMaterial({color:0xb9c8ff,transparent:true,opacity:.16,depthWrite:false});S.mesh(plate.geometry,gm,ghost);S.mesh(arm.geometry,gm,ghost);
+  wall=S.mesh(new THREE.BoxGeometry(5.4,5.6,.2),S.mat(0x2a3144,{roughness:.95}),S.scene,0,1.4,-.1);
+  // the weight: a kettlebell with its number on it
+  load=new THREE.Group();S.scene.add(load);S.mesh(new THREE.TorusGeometry(.3,.065,14,40),S.mat(0xcfd3da,{metalness:.3}),load,0,-.24).rotation.y=Math.PI/2;
+  const bell=S.mesh(new THREE.SphereGeometry(.5,36,24),S.mat(0x0b0d13,{roughness:.35}),load,0,-.95);load.userData.bell=bell;
+  for(const n of LOADS){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.font='600 72px "Inter Tight",sans-serif';g.textAlign='center';g.fillText(n+' kg',128,88);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));s.renderOrder=5;s.scale.set(.92,.46,1);s.position.set(0,-.95,0);s.visible=false;load.add(s);kg[n]=s}
+}
+/* lay the hook on the bed. Returns how tall the print is */
+function lay(o,way){o.rotation.set(0,0,0);
+  if(way===0){o.position.set(0,0,-.5);return 2}
+  if(way===1){o.rotation.x=-Math.PI/2;o.position.set(0,0,1);return 1.2}
+  o.rotation.set(0,-Math.PI/2,Math.PI/2,'YXZ');o.position.set(0,.35,0);const b=new THREE.Box3().setFromObject(o);o.position.x-=(b.min.x+b.max.x)/2;o.position.z-=(b.min.z+b.max.z)/2;o.position.y-=b.min.y;return .7}
+const grain=way=>grainDir.value.set(way===2?1:0,way===0?1:0,way===1?1:0);
+const droop=k=>{const p=arm.geometry.attributes.position,b=arm.userData.b||(arm.userData.b=p.array.slice());for(let i=0;i<b.length;i+=3){const z=Math.max(0,b[i+2]-.25);p.array[i+1]=b[i+1]-k*z*z}p.needsUpdate=true;arm.geometry.computeVertexNormals()};
+const tell=(t,s)=>$('big').innerHTML=`${t}<small>${s}</small>`,bestLine=()=>best?`Best: ${best} kg`:'Goal: 10 kg';
+mission({n:4,time:12,hello:'Pick your settings, then print!',busy:'Printing. Look which way the layer lines go!',playName:'Hang 2 kg',
+  won:'Mission done! You think like a real slicer.',
+  sets:[
+    {id:'way',name:'Which way up',unit:'',names:WAYS,min:0,max:2,step:1,start:1,good:[2,2],ok:'The layers run along the hook, like the strings in string cheese. Super strong!',low:'',high:''},
+    {id:'walls',name:'Walls',unit:'',min:1,max:6,step:1,start:2,good:[3,6],ok:'A nice thick skin. That’s where the strength is.',low:'The skin is too thin. Add more walls.',high:''},
+    {id:'fill',name:'How full inside',unit:'%',min:5,max:100,step:5,start:10,good:[15,45],ok:'Enough infill to hold the walls up, and no time wasted.',low:'It’s almost empty inside, so the walls can bend.',high:'It’s strong, but it took way too long! Walls help more than infill.'}],
+  reset(v){cur=v;hang=null;turn=0;if(S){grain(v.way);droop(0);arm.position.set(0,0,0);arm.rotation.set(0,0,0);lay(ghost,v.way)}tell(`${minutes(v)} min`,'print time')},
+  start(v){cur={...v};hang=null;turn=0;if(S){lay(hook,v.way);grain(v.way)}this.sets[0].low=v.way===0?'The arm started in thin air, so it drooped. Lay it down instead.':'The layers go across the arm, so it can split like string cheese. Try its side.';tell(`${minutes(v)} min`,'print time')},
+  done(v){cur={...v};turn=0;hang=null;if(S)droop(v.way===0?.22:0);say('It’s on the wall. Now hang something on it!','var(--good)');tell('Ready',bestLine())},
+  play(){if(hang&&!hang.over)return;if(hang?.broke){hang=null;turn=0;if(S){arm.position.set(0,0,0);arm.rotation.set(0,0,0);droop(cur.way===0?.22:0)}$('go').textContent='Hang 2 kg';say('A fresh hook is on the wall.','var(--cool)');return}
+    hang={kg:LOADS[turn],t:0,over:false,ok:most(cur)>=LOADS[turn],broke:false};tell(hang.kg+' kg',bestLine());if(!S||still){hang.t=99;land()}else say('Careful… here it comes.','var(--cool)')},
+  draw(dt,phase,p,v){
+    if(S&&S.seen()){
+      const up=phase==='done';wall.visible=up;S.bed.visible=S.head.visible=!up;hook.visible=phase!=='ready';ghost.visible=!up;load.visible=up&&!!hang;hook.children.forEach(o=>{if(o.userData.screw)o.visible=up});
+      if(up){
+        S.clip.constant=99;hook.rotation.set(0,0,0);hook.position.set(0,.3,0);
+        if(hang){hang.t+=dt;const t=hang.t,sag=.05*hang.kg/Math.max(hang.kg,most(cur))+(cur.way===0?.22:0),down=ss(0,1.4,t),snap=!hang.ok&&t>2.1;
+          for(const n of LOADS)kg[n].visible=n===hang.kg;load.userData.bell.scale.setScalar(.72+.028*hang.kg);
+          const y=lerp(3.4,.3+.66+.055,down);
+          if(!snap){droop(lerp(cur.way===0?.22:0,sag,ss(1.2,1.7,t))+(hang.ok?0:.12*ss(1.5,2.1,t)));load.position.set(0,y-(down===1?.09*sag:0),.62);load.rotation.set(.1*Math.sin(t*3)*Math.exp(-t*.5),0,0)}
+          else{const f=t-2.1,fall=Math.min(5,3.2*f*f);load.position.set(0,.98-fall,.62+f*.25);load.rotation.x=f*.5;arm.position.set(0,-fall,f*.45);arm.rotation.x=Math.min(1.6,f*2.6);hang.broke=true}
+          if(!hang.over&&t>(hang.ok?2.8:3))land()}
+        S.view(dt,6.6,1.9,.72,.72);
+      }else{
+        const H=lay(phase==='print'?hook:ghost,phase==='print'?cur.way:v.way);if(phase==='print')lay(ghost,cur.way);S.clip.constant=phase==='print'?p*H+.005:99;
+        if(phase==='print'){const a=p*Math.PI*9;S.head.position.set(Math.cos(a)*(cur.way===2?.75:.28),p*H+.03,Math.sin(a)*(cur.way===2?.42:.3)+(cur.way===0?-.1:0))}else S.head.position.lerp(new THREE.Vector3(1.9,2.5,-1.3),Math.min(1,dt*3));
+        S.view(dt,6,3.6,.75,.6);
+      }
+      S.gl.render(S.scene,S.cam);
+    }
+    if(gr.w)drawGrain(v);if(cu.w)drawCut(v);
+  }});
+function land(){
+  const h=hang;h.over=true;
+  if(h.ok){if(h.kg>best){best=h.kg;try{localStorage.setItem('printlab-hook',best)}catch(e){}}turn=(turn+1)%LOADS.length;$('go').textContent=turn?`Hang ${LOADS[turn]} kg`:'Start over with 2 kg';say(h.kg>=15?'15 kilograms! That’s like a big dog!':h.kg>=10?'10 kilograms! You did it. Dare to add more?':'It holds! Try something heavier.','var(--good)')}
+  else{h.broke=true;$('go').textContent='Get a new hook';say(cur.way===1?'Snap! The layers peeled apart.':cur.way===0?'The droopy arm gave up.':h.kg>=15?'Snap! 15 kilograms was too much. Still, great hook!':'Snap! The hook wasn’t strong enough.','#ffb347')}
+  tell(h.kg+' kg',bestLine());
+}
+function drawGrain(v){
+  const {x:g,w,h}=gr,k=Math.min(h*.36,w*.24),ox=w/2-k*.62,oy=h-34,X=z=>ox+z*k,Y=y=>oy-y*k,shape=()=>{g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(.25),Y(0));for(const [z,y] of OUT)g.lineTo(X(z),Y(y));g.lineTo(X(.25),Y(2));g.lineTo(X(0),Y(2));g.closePath()};
+  g.fillStyle='#10131b';g.fillRect(0,0,w,h);shape();g.fillStyle='#1f7f5b';g.fill();g.save();shape();g.clip();g.strokeStyle='#3ddc97';g.lineWidth=3;
+  if(v.way===0)for(let y=0;y<2;y+=.07){g.beginPath();g.moveTo(X(0),Y(y));g.lineTo(X(1.3),Y(y));g.stroke()}
+  if(v.way===1)for(let z=0;z<1.3;z+=.07){g.beginPath();g.moveTo(X(z),Y(0));g.lineTo(X(z),Y(2));g.stroke()}
+  if(v.way===2){for(let i=0;i<5;i++){g.lineWidth=3;shape();g.setLineDash([]);g.lineWidth=5+i*11;g.strokeStyle=i%2?'#1f7f5b':'#3ddc97'}for(let i=6;i>=0;i--){shape();g.lineWidth=4+i*10;g.strokeStyle='#3ddc97';g.stroke();g.lineWidth=Math.max(1,i*10-1);g.strokeStyle='#1f7f5b';if(i)g.stroke()}}
+  g.restore();
+  g.strokeStyle='#fff';g.fillStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(X(.78),Y(.36));g.lineTo(X(.78),Y(.02));g.stroke();g.beginPath();g.moveTo(X(.78)-11,Y(.06));g.lineTo(X(.78)+11,Y(.06));g.lineTo(X(.78),Y(-.1));g.fill();
+  g.font='600 18px "Inter Tight",sans-serif';g.textAlign='left';
+  if(v.way===1){g.strokeStyle='#ff5a36';g.lineWidth=5;g.beginPath();for(let i=0;i<=6;i++)g.lineTo(X(.3+(i%2?.035:-.035)),Y(.36+i*.06));g.stroke();g.fillStyle='#ffab98';g.fillText('Splits here!',X(.42),Y(.98)-k*.22)}
+  if(v.way===0){g.fillStyle='#ffab98';g.fillText('Droops here!',X(.42),Y(.98)-k*.22)}
+  if(v.way===2){g.fillStyle='#7ff0c0';g.fillText('Lines follow the bend',X(.42),Y(1.12)-k*.22)}
+  $('graincap').textContent=v.way===1?'On its back: the pull peels the layers apart.':v.way===0?'Standing up: the arm has nothing under it, so it droops.':'On its side: the pull runs along the layers. Strong!';
+}
+function drawCut(v){
+  const {x:g,w,h}=cu,W=Math.min(w*.64,330),H=Math.min(h*.56,170),x=(w-W)/2,y=(h-H)/2-12,t=7*Math.min(1,W/300),in_=v.walls*t;
+  g.fillStyle='#10131b';g.fillRect(0,0,w,h);g.save();g.beginPath();g.rect(x+in_,y+in_,W-in_*2,H-in_*2);g.clip();g.fillStyle='#10131c';g.fillRect(x,y,W,H);
+  g.strokeStyle='#ffb347';g.lineWidth=4;const gap=Math.max(4.2,430/v.fill);for(let i=-H;i<W+H;i+=gap*1.41)for(const s of [1,-1]){g.beginPath();g.moveTo(x+i,s>0?y:y+H);g.lineTo(x+i+H,s>0?y+H:y);g.stroke()}g.restore();
+  for(let i=0;i<v.walls;i++){g.strokeStyle=i%2?'#2fc486':'#3ddc97';g.lineWidth=t-1.2;g.strokeRect(x+t*(i+.5),y+t*(i+.5),W-t*(2*i+1),H-t*(2*i+1))}
+  g.font='600 17px "Inter Tight",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(`${v.walls} wall${v.walls>1?'s':''}, ${v.fill}% full`,w/2,y+H+30);
+  $('cutcap').textContent=v.walls<3?'Thin skin. This part bends easily.':v.fill>45?'Strong, but so much plastic! It takes ages to print.':v.fill<15?'Good walls, but there’s not much holding them apart.':'Thick skin, light inside. A smart mix!';
+}
+}
+</script>
+</body>
+</html>

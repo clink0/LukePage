@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 9: Slicing</title>
+<meta name="description" content="A kid-friendly 3D printing lesson about slicing and layer height. A small 3D dome gets cut into flat slices that float apart, then a nozzle prints them back one by one, while a slider sets how thick each slice is. A hill made of blocks and a top view of the nozzle drawing walls and infill explain why.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#0b0d13,#eef1fa);--soft:light-dark(#f1f4fb,#1a1f2e);--muted:light-dark(#4a5170,#aab2cc);--band:#0b0d13;--hot:#ff5a36;--cool:#4cc9f0;--good:#3ddc97}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3{font-family:"Inter Tight",sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,40px)}
+p{margin:0 0 .8em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:28px 0 0}
+.tag{display:inline-block;background:rgba(255,255,255,.12);border-radius:99px;padding:4px 14px;font-weight:600;font-size:14px;margin-bottom:12px}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero p{color:#a3abbb;font-size:18px}
+#scene{position:relative;height:clamp(380px,60vh,560px);margin-top:8px;cursor:grab;touch-action:pan-y}
+#scene canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;top:12px;max-width:min(360px,80%);background:#fff;color:#0b0d13;border-radius:16px;padding:12px 16px;font-weight:600;line-height:1.3}
+#status::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot,var(--good));margin-right:8px;vertical-align:-1px}
+#bump{position:absolute;left:14px;bottom:12px;background:var(--cool);color:#0b0d13;font:600 16px "Inter Tight",sans-serif;border-radius:12px;padding:6px 12px;opacity:0;transition:opacity .15s}
+.hint{position:absolute;right:14px;bottom:16px;color:#a3abbb;font-size:14px}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Lesson 9 of 9</span>
+    <h1>How does it know what to draw?</h1>
+    <p>Your printer can't see a whole 3D shape. It can only draw flat pictures. So the computer cuts your shape into flat slices first. That's called slicing. Move the slider to change how thick they are!</p>
+  </div>
+  <div id="scene">
+    <div id="status" aria-live="polite">Just right! Smooth enough, and pretty fast.</div>
+    <div id="bump"></div>
+    <div class="hint">Drag to spin</div>
+  </div>
+</header>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+.canvasbox{background:var(--soft);border-radius:24px;overflow:hidden}
+.canvasbox canvas{display:block;width:100%;height:300px}
+.cap{font-weight:600;font-size:16px;padding:12px 16px 14px;margin:0;max-width:none}
+.big{font-size:20px;font-weight:600}
+</style>
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>It's like a hill made of blocks</h2>
+      <p class="big">Build a round hill out of flat blocks. Thick blocks make big stairs.</p>
+      <p class="big">Thin blocks make tiny stairs. From far away, it looks smooth!</p>
+      <p>But thin blocks take longer, because you need so many more of them. Your print is the same.</p>
+    </div>
+    <div class="canvasbox">
+      <canvas id="hill" role="img" aria-label="A round hill built from flat blocks, next to a dashed line that shows the smooth shape"></canvas>
+      <p class="cap" id="hillcap"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zoom{background:var(--soft)}
+.zoom .canvasbox{background:#10131b;color:#fff}
+</style>
+<section class="zoom">
+  <div class="wrap two">
+    <div class="canvasbox">
+      <canvas id="top" role="img" aria-label="A top view of the nozzle drawing one slice: the outside wall, the inside wall, then the pattern in the middle"></canvas>
+      <p class="cap" id="topcap"></p>
+    </div>
+    <div>
+      <h2>Every slice is a drawing</h2>
+      <p class="big">Think of a coloring book. First you trace the edge. Then you fill in the middle.</p>
+      <p>The nozzle does the same thing. It draws the <b>walls</b> first. Then it fills the inside with a pattern called <b>infill</b>.</p>
+      <p>The inside doesn't need to be full. A pattern is strong, light and quick. When one drawing is done, the nozzle moves up and starts the next one.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zones{display:grid;gap:14px;margin-top:20px}
+.zone{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;padding:16px 20px;border-radius:20px;color:#0b0d13}
+.zone b{font:600 22px "Inter Tight",sans-serif}
+.zone p{margin:0}
+.z1,.p1{background:#cdeffb}.z2,.p2{background:#c8f5e0}.z3,.p3{background:#ffd5c9}
+@media(max-width:520px){.zone{grid-template-columns:1fr;gap:4px}}
+</style>
+<section>
+  <div class="wrap">
+    <h2>What did you see?</h2>
+    <div class="zones">
+      <div class="zone z1"><b>Thin slices</b><p>The top looks smooth. But there are lots of slices, so you wait and wait.</p></div>
+      <div class="zone z2"><b>Just right</b><p>Tiny stairs you can hardly see, and it's done pretty fast.</p></div>
+      <div class="zone z3"><b>Thick slices</b><p>It's super fast. But round tops look like stairs.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.try{background:var(--band);color:#fff}
+.try p{color:#a3abbb}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:22px 0 30px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:rgba(255,255,255,.08);border-radius:20px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 20px "Inter Tight",sans-serif;margin-bottom:10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:0 0 18px}
+.facts div{background:rgba(255,255,255,.08);border-radius:20px;padding:18px}
+.facts b{display:block;font:600 26px/1.1 "Inter Tight",sans-serif;color:var(--good);margin-bottom:6px}
+.try .small{font-size:15px;color:#a3abbb}
+</style>
+<section class="try">
+  <div class="wrap">
+    <h2>Try it on your printer</h2>
+    <p>You can see every slice before you print. It's like X-ray eyes!</p>
+    <ol class="steps">
+      <li>Open a round shape in Bambu Studio, like a ball or an animal. Press <b>Slice plate</b>.</li>
+      <li>Drag the tall bar on the right side up and down. Watch your print grow, one slice at a time.</li>
+      <li>Change the layer height to 0.28 mm and slice it again. Look at the time. How much faster is it?</li>
+      <li>Print it at 0.28 mm and at 0.12 mm. Rub the tops with your finger. Can you feel the stairs?</li>
+    </ol>
+    <h3>Good places to start</h3>
+    <div class="facts">
+      <div><b>0.12 mm</b>Small, round things that need to look nice.</div>
+      <div><b>0.20 mm</b>Almost everything. Start here.</div>
+      <div><b>0.28 mm</b>Big, simple things you want fast.</div>
+    </div>
+    <p class="small">These are for the normal 0.4 mm nozzle. Straight walls look about the same at any height, so save the thin slices for round tops.</p>
+    <p class="small"><b>That's all 9 lessons!</b> Now try Mission 4 and slice a hook that's strong enough to hold something heavy.</p>
+  </div>
+</section>
+
+<style>
+.ctrl{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid light-dark(#dde2f0,#2a3146);padding:10px 0}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.temp{font:600 34px/1 "Inter Tight",sans-serif;min-width:100px;white-space:nowrap}
+.temp small{display:block;font:600 14px "Inter Tight",sans-serif;color:var(--muted);margin-top:4px}
+.ctrl label{font-weight:600;font-size:15px}
+input[type=range]{display:block;width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 22%,var(--good) 42%,var(--hot) 80%)}
+input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 22%,var(--good) 42%,var(--hot) 80%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]:focus-visible{outline:3px solid var(--cool);border-radius:8px}
+.presets{display:flex;gap:8px}
+.presets button{flex:0 1 auto;font:600 15px "Inter Tight",sans-serif;min-height:44px;padding:0 14px;border-radius:99px;border:0;cursor:pointer;color:#0b0d13}
+.presets button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:520px){.crow{gap:10px}.temp{font-size:28px;min-width:80px}.presets{gap:6px}.presets button{padding:0 10px;font-size:14px}}
+/* iPad and laptop */
+@media(min-width:760px){
+body{font-size:19px}.big{font-size:22px}.hero p{font-size:19px;max-width:82ch}
+#scene{height:clamp(340px,calc(100vh - 335px),640px);height:clamp(340px,calc(100svh - 335px),640px)}
+#status{max-width:460px;font-size:19px}.canvasbox canvas{height:360px}
+@media(min-width:1000px){body{padding-bottom:100px}.hero p{max-width:100ch}.crow>div:last-child{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}}
+.presets button{font-size:16px;padding:0 18px;min-height:48px}
+}
+</style>
+<style>
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--cool),var(--good) 40%,var(--good) 68%,var(--hot))}
+input[type=range]::-moz-range-track{background:linear-gradient(90deg,var(--cool),var(--good) 40%,var(--good) 68%,var(--hot))}
+</style>
+<link rel="stylesheet" href="theme.css">
+<div class="ctrl">
+  <div class="wrap crow">
+    <div class="temp"><span id="tc">0.20</span><small>mm thick</small></div>
+    <div>
+      <label for="t">Slice thickness</label>
+      <input id="t" type="range" min="8" max="28" step="4" value="20">
+      <div class="presets">
+        <button class="p1" data-t="8" type="button">Thin</button>
+        <button class="p2" data-t="20" type="button">Just right</button>
+        <button class="p3" data-t="28" type="button">Thick</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const noise=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function say(msg,col){if($('status').textContent!==msg)$('status').textContent=msg;$('status').style.setProperty('--dot',col)}
+/* sets up the 3D view: dragging, resizing and a slow sway */
+function make3d(fovPhone,fovWide,sorry){
+  const box=$('scene');let gl=null;
+  if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+  if(!gl){const n=document.createElement('p');n.style.cssText='padding:110px 20px 0';n.textContent=sorry;box.append(n);return null}
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445577,.8));
+  const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(3,6,6);scene.add(sun);
+  let sway=0,spin=0,drag=false,px=0;
+  box.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});
+  addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+  addEventListener('pointermove',e=>{if(drag){spin-=(e.clientX-px)*.008;px=e.clientX}});
+  const ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?fovPhone:fovWide;cam.updateProjectionMatrix()});
+  ro.observe(box);
+  return {scene,mat,mesh,ro,seen:()=>box.getBoundingClientRect().bottom>0,
+    view(dt,{base=.3,amp=.18,R=9,y=3,look=1,limit=99}){
+      if(!still)sway+=dt;spin=clamp(spin,-limit,limit);
+      const a=spin+base+amp*Math.sin(sway*.35);cam.position.set(Math.sin(a)*R,y,Math.cos(a)*R);cam.lookAt(0,look,0);gl.render(scene,cam)}};
+}
+/* a sharp 2D canvas that follows its box */
+function canvas(id){
+  const el=$(id),o={x:el.getContext('2d'),w:0,h:0,el};
+  o.ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);o.w=el.clientWidth;o.h=el.clientHeight;el.width=o.w*d;el.height=o.h*d;o.x.setTransform(d,0,0,d,0,0)});
+  o.ro.observe(el);return o;
+}
+const disc=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
+const inkColor=()=>getComputedStyle(document.body).color;
+function run(frame){let last=performance.now();const loop=now=>{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;frame(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+function boot(save,start){const h=window.claude?.hot;h?.snapshot?.(save);h?.ready?h.ready(d=>start(d||{})):start(h?.data??{})}
+
+const ss=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+let T=20,restart=()=>{};
+const TALL=3,count=()=>Math.round(TALL/(T/100));            // the model is a tiny button, 3 mm tall
+const wide=y=>y<.6?1:Math.sqrt(Math.max(0,1-((y-.6)/2.4)**2)); // how wide it is at each height, 0 to 1
+
+function set(v){
+  v=Math.round(+v/4)*4;T=clamp(Number.isFinite(v)?v:20,8,28);
+  $('t').value=T;$('tc').textContent=(T/100).toFixed(2);const n=count();
+  if(T<14)say(`${n} thin slices. Super smooth, but slow!`,'var(--cool)');
+  else if(T<23)say(`${n} slices. Smooth enough, and pretty fast.`,'var(--good)');
+  else say(`Only ${n} thick slices. Fast, but look at the stairs!`,'var(--hot)');
+  $('hillcap').textContent=T<14?'Lots of thin blocks. Tiny stairs, more work.':T<23?'Small stairs, not too many blocks.':'A few thick blocks. Big stairs!';
+}
+$('t').addEventListener('input',e=>{const o=T;set(e.target.value);if(T!==o)restart()});
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>{set(b.dataset.t);restart()}));
+
+/* ---------- 3D: cut it, float the slices apart, print them back ---------- */
+let tick3d=()=>{};
+const v3=make3d(44,34,'The 3D model can’t run in this browser. The blocks and the drawing below still work.');
+if(v3){
+  const {scene,mat,mesh}=v3,U=.72,R=1.75,H=TALL*U;
+  mesh(new THREE.BoxGeometry(6.4,.2,4.6),mat(0x2a3144,{roughness:.9}),scene,0,-.1);
+  const pts=[new THREE.Vector2(.001,0)];for(let i=0;i<=40;i++)pts.push(new THREE.Vector2(Math.max(.001,wide(i/40*TALL)*R),i/40*H));
+  const whole=mesh(new THREE.LatheGeometry(pts,64),mat(0x3ddc97,{transparent:true}),scene);
+  const blade=mesh(new THREE.CircleGeometry(2.5,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,side:2,depthWrite:false}),scene);blade.rotation.x=-Math.PI/2;
+  const disk=new THREE.CylinderGeometry(1,1,1,64),A=mat(0x3ddc97),B=mat(0x2fc486),slices=[...Array(38)].map((_,i)=>mesh(disk,i%2?A:B,scene));
+  const head=new THREE.Group();scene.add(head);const tip=mesh(new THREE.ConeGeometry(.17,.36,24),mat(0xd4a64a,{metalness:.4,roughness:.4}),head,0,.18);tip.rotation.x=Math.PI;mesh(new THREE.BoxGeometry(.56,.32,.5),mat(0xe0563a),head,0,.5);mesh(new THREE.BoxGeometry(.5,.4,.46),mat(0xe8ebf2),head,0,.86);
+  // the seconds for each part of the show
+  const CUT=3,OPEN=2,HOLD=1.6,SHUT=1.6,PRINT=9,REST=3,ALL=CUT+OPEN+HOLD+SHUT+PRINT+REST;let t=0;
+  restart=()=>{t=CUT*.55};
+  tick3d=dt=>{
+    if(!v3.seen())return;
+    t=still?CUT+OPEN+.5:(t+dt)%ALL;const n=count(),h=H/n;
+    const cut=clamp(t/CUT,0,1),a=t-CUT,open=still?1:ss(0,OPEN,a)*(1-ss(OPEN+HOLD,OPEN+HOLD+SHUT,a)),b=a-OPEN-HOLD-SHUT,printing=b>0&&b<PRINT,pr=clamp(b/PRINT,0,1)*n;
+    whole.visible=t<CUT;whole.material.opacity=1-.75*cut;blade.visible=t<CUT;blade.position.y=Math.floor(cut*n)*h+.01;
+    const gap=Math.min(.3,2.1/n)*open;
+    slices.forEach((s,i)=>{const on=i<n&&(t>=CUT?(b<=0||i<Math.ceil(pr)):i<cut*n);s.visible=on;if(!on)return;
+      const r=wide((i+.5)/n*TALL)*R,grow=printing&&i===Math.floor(pr)?Math.max(.02,pr-i):1;s.scale.set(r,h*.94*grow,r);s.position.y=i*(h+gap)+h*.47*grow});
+    head.visible=b>0;if(b>0){const i=Math.min(n-1,Math.floor(pr)),r=wide((i+.5)/n*TALL)*R*.96,g=b*1.5;if(printing)head.position.set(Math.cos(g)*r,(i+1)*h+.03,Math.sin(g)*r);else head.position.lerp(new THREE.Vector3(2.2,2.9,-.8),Math.min(1,dt*2))}
+    const B2=$('bump');B2.textContent=t<CUT?'Cutting…':b<=0?`${n} flat slices`:printing?`Printing slice ${Math.min(n,Math.floor(pr)+1)} of ${n}`:'Done!';B2.style.opacity=1;
+    v3.view(dt,{base:.35,amp:.14,R:9.6,y:4.4,look:1.35+open*.7});
+  };
+}
+
+/* ---------- 2D pictures ---------- */
+const hi=canvas('hill'),to=canvas('top');
+let shown=20;
+function drawHill(dt){
+  const {x:g,w,h}=hi;shown+=(T-shown)*(still?1:Math.min(1,dt*6));const n=count(),W=Math.min(w*.4,230),base=h-46,tall=Math.min(h-96,W*1.15),bh=tall/n;
+  g.clearRect(0,0,w,h);g.fillStyle='#c9d0dd';g.fillRect(0,base,w,4);
+  for(let i=0;i<n;i++){const r=wide((i+.5)/n*TALL)*W;g.fillStyle=i%2?'#3ddc97':'#2fc486';g.fillRect(w/2-r,base-(i+1)*bh,r*2,bh+.5)}
+  g.setLineDash([8,7]);g.strokeStyle='#0b0d13';g.lineWidth=2.5;g.beginPath();for(let i=-60;i<=60;i++){const k=1-Math.abs(i)/60,y=k*TALL,x=Math.sign(i)*wide(y)*W;i===-60?g.moveTo(w/2+x,base-k*tall):g.lineTo(w/2+x,base-k*tall)}g.stroke();g.setLineDash([]);
+  g.fillStyle='#0b0d13';g.font='600 18px "Inter Tight",sans-serif';g.textAlign='center';g.fillText(`${n} blocks`,w/2,Math.max(26,base-tall-18));
+}
+let tt=0;
+function drawTop(dt){
+  const {x:g,w,h}=to,S=Math.min(w*.36,h*.37),cx=w/2,cy=h/2,LOOP=17;tt=still?15.2:(tt+dt)%LOOP;
+  g.fillStyle='#10131b';g.fillRect(0,0,w,h);g.lineJoin=g.lineCap='round';
+  const edge=(k,n=90)=>Array.from({length:n+1},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2,r=S*(1+.16*Math.cos(5*(a+Math.PI/2)))*k;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r]});
+  const line=8,O=edge(1),I=edge(1-line*1.05/S),fillEdge=edge(1-line*1.7/S);
+  // a zigzag that stays inside the inner wall
+  const zig=[];for(let y=cy-S*1.1,k=0;y<cy+S*1.1;y+=S*.21,k++){const xs=[];for(let i=1;i<fillEdge.length;i++){const [a,b]=[fillEdge[i-1],fillEdge[i]];if((a[1]>y)!==(b[1]>y))xs.push(a[0]+(y-a[1])/(b[1]-a[1])*(b[0]-a[0]))}if(xs.length<2)continue;const l=Math.min(...xs),r=Math.max(...xs);zig.push(...(k%2?[[r,y],[l,y]]:[[l,y],[r,y]]))}
+  const part=(P,k,c)=>{let L=0;const seg=P.slice(1).map((p,i)=>{const d=Math.hypot(p[0]-P[i][0],p[1]-P[i][1]);L+=d;return d});let left=L*clamp(k,0,1);g.strokeStyle=c;g.lineWidth=line;g.beginPath();g.moveTo(...P[0]);let at=P[0];for(let i=0;i<seg.length&&left>0;i++){const f=Math.min(1,left/seg[i]);at=[lerp(P[i][0],P[i+1][0],f),lerp(P[i][1],P[i+1][1],f)];g.lineTo(...at);left-=seg[i]}if(k>0)g.stroke();return at};
+  g.globalAlpha=.16;part(O,1,'#fff');g.globalAlpha=1;
+  let at=part(O,tt/4.2,'#3ddc97');if(tt>4.2)at=part(I,(tt-4.2)/3.8,'#4cc9f0');if(tt>8)at=part(zig,(tt-8)/7,'#ffb347');
+  if(tt<15){disc(g,at[0],at[1],13,'#d4a64a');disc(g,at[0],at[1],5,'#fff')}
+  $('topcap').textContent=tt<4.2?'First, the outside wall.':tt<8?'Next, the inside wall. It makes the edge strong.':tt<15?'Last, the infill. It doesn’t have to be full!':'This slice is done. Now move up and do the next one!';
+}
+boot(()=>({T}),d=>{set(d.T??20);run(dt=>{tick3d(dt);if(hi.w)drawHill(dt);if(to.w)drawTop(dt)})});
+}
+</script>
+</body>
+</html>

@@ -34,7 +34,7 @@ section{padding:56px 0}
 </style>
 <header class="hero">
   <div class="wrap">
-    <span class="tag">Lesson 1 of 8</span>
+    <span class="tag">Lesson 1 of 9</span>
     <h1>How hot should the nozzle be?</h1>
     <p>Your printer melts plastic and squeezes it out of a tiny hole called the nozzle. Slide the temperature at the bottom of the screen. Watch what the line of plastic does.</p>
   </div>
@@ -229,6 +229,7 @@ if(window.THREE){
   try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){renderer=null}
 }
 let tick3d=()=>{};
+if(!renderer){const n=document.createElement('p');n.style.cssText='padding:110px 24px 0';n.textContent='The 3D printer can’t run in this browser. The honey and the chains below still work.';wrap.append(n)}
 if(renderer){
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   wrap.appendChild(renderer.domElement);
