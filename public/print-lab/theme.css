@@ -1,0 +1,55 @@
+/* One look for every Print Lab page: a dark stage up top, clean light pages below, one mint accent. */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--bg:#f4f6fa;--ink:#0b0d13;--soft:#e6eaf1;--muted:#4a5263;--band:#0b0d13;--good:#3ddc97;--mint:#3ddc97}
+html{background:#050608}
+body{background:var(--bg);color:var(--ink);font-family:"Inter Tight",-apple-system,system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;letter-spacing:-.035em;line-height:1.04;text-wrap:balance}
+h2{font-size:clamp(34px,5vw,56px);margin-bottom:.45em}
+b,strong{font-weight:600}
+:focus-visible{outline:3px solid var(--mint)!important;outline-offset:3px!important}
+.wrap{max-width:1180px;padding:0 24px}
+section{padding:clamp(56px,9vh,96px) 0}
+.big{font-weight:500;letter-spacing:-.012em;line-height:1.4}
+/* the stage */
+.hero,.play{background:radial-gradient(75% 62% at 50% 62%,#465069 0,#242b3c 36%,#10131b 70%,#050608 100%);color:#f4f6fa}
+.hero h1,.play h1{font-weight:600;font-size:clamp(38px,6vw,68px);letter-spacing:-.04em}
+.hero p,.play .lead{color:#a3abbb;font-weight:500}
+.tag{background:none;color:var(--mint);padding:0;border-radius:0;font-weight:600;font-size:16px;letter-spacing:-.01em}
+#status{background:rgba(244,246,250,.96);color:#0b0d13;border:0;border-radius:20px;box-shadow:none;font-weight:600;letter-spacing:-.01em}
+#status::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--dot,var(--good));margin-right:9px;vertical-align:0}
+#click,#bump{border-radius:99px;font:600 16px "Inter Tight",sans-serif;padding:8px 15px}
+.hint{color:#a3abbb;font-weight:500}
+/* cards and pictures */
+.canvasbox{border-radius:28px;background:#fff}
+.zoom{background:#fff}.zoom .canvasbox,.play~section .canvasbox{background:#10131b;color:#f4f6fa}
+.cap,#chainsLabel,.scale{font-weight:600;letter-spacing:-.01em}
+.real{background:#fff}.steps li{background:var(--bg);border-radius:24px;padding:22px}
+.steps li::before{background:none;color:#0a7a4e;font:600 44px/1 "Inter Tight",sans-serif;letter-spacing:-.05em;width:auto;height:auto;display:block;border-radius:0;margin-bottom:12px}
+.warn{border-radius:20px;background:#0b0d13;color:#f4f6fa;font-weight:500;padding:18px 22px;border-left:0}
+.warn::before{content:"Careful. ";color:#ff8a6b;font-weight:600}
+/* controls */
+.ctrl{background:rgba(11,13,19,.95);color:#f4f6fa;border-top:0;--muted:#a3abbb;--ink:#f4f6fa}
+.temp,.set output,#big{font-family:"Inter Tight",sans-serif;font-weight:600;letter-spacing:-.04em}
+.temp small{font-family:inherit;font-weight:500;letter-spacing:0}
+.ctrl label,.set label{font-weight:600}
+.presets button,.mats button,.btns button{font-family:"Inter Tight",sans-serif;font-weight:600;letter-spacing:-.01em}
+.presets button{background:#222734;color:#fff}
+.presets button::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--mint);vertical-align:1px}
+.presets .p1::before{background:#4cc9f0}.presets .p3::before{background:#ff5a36}
+.mats{font-weight:600}.mats button{border:0;background:#222734}.mats button[aria-pressed=true]{background:var(--mint);color:#0b0d13}
+input[type=range]::-webkit-slider-thumb{border:0!important;box-shadow:0 0 0 5px #0b0d13}
+input[type=range]::-moz-range-thumb{border:0!important;box-shadow:0 0 0 5px #0b0d13}
+.set input::-webkit-slider-runnable-track{height:8px;background:#3a4256}.set input::-webkit-slider-thumb{margin-top:-13px}.set input::-moz-range-track{height:8px;background:#3a4256}
+.btns button{background:var(--mint);color:#0b0d13}.btns button.b2{background:#222734;color:#fff}
+#report li{background:rgba(163,171,187,.13);border-radius:20px;font-weight:500}
+#report .won{background:var(--mint);color:#0b0d13;font-weight:600}
+#report a{color:var(--mint);font-weight:600}
+#big small{font-family:inherit;font-weight:500;letter-spacing:0;color:#a3abbb}
+/* lessons: step cards on dark, and the "what did you see" list */
+.try{background:#0b0d13}.try p{color:#a3abbb}.steps li{color:#0b0d13}.try .steps li{background:#1a1e28;color:#f4f6fa}.try .steps li::before{color:var(--mint)}
+.try .warn{background:#1a1e28;color:#f4f6fa;font-weight:500;border-radius:20px;padding:18px 22px}
+.zones .zone{background:#fff;border-radius:24px}.zones .zone b::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:10px;background:var(--mint)}
+.zones .z1 b::before{background:#4cc9f0}.zones .z3 b::before{background:#ff5a36}
+.presets button{white-space:nowrap}
+@media(max-width:520px){.presets button{padding:0 11px;font-size:14px}.presets button::before{display:none}.presets .p1{box-shadow:inset 0 -3px #4cc9f0}.presets .p2{box-shadow:inset 0 -3px var(--mint)}.presets .p3{box-shadow:inset 0 -3px #ff5a36}}
+.zones .zone b{white-space:nowrap}
+@media(min-width:620px){.zones .zone{grid-template-columns:150px minmax(0,1fr)}}

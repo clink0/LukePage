@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Egg Drop Lab</title>
+<meta name="description" content="A build-it-yourself egg drop game with real physics. Snap together 3D printed parts like tubes, fins, rubbery bumpers, springy legs, air brakes and parachutes, see where the weight and the wind push, then drop your lander from a ladder up to a crane in slow motion and find out if the egg lives.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:dark;--ink:#f4f6fa;--dim:#a3abbb;--mint:#3ddc97}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:#050608}
+body{color:var(--ink);font:500 17px/1.45 "Inter Tight",-apple-system,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600;letter-spacing:-.035em;line-height:1.06}
+button{font:600 16px "Inter Tight",sans-serif;letter-spacing:-.01em;color:inherit;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab;background:radial-gradient(75% 62% at 50% 56%,#56617c 0,#2a3144 34%,#10131b 68%,#050608 100%)}#stage canvas{display:block;width:100%;height:100%}
+.b{min-height:46px;padding:0 18px;border-radius:99px;background:#222734;white-space:nowrap}.b:disabled{opacity:.35;cursor:default}.b.go{background:var(--mint);color:#0b0d13}.b.sq{width:46px;padding:0;font-size:20px}
+.top{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:12px 16px;pointer-events:none}.top>*{pointer-events:auto}.top h1{font-size:26px;margin-right:10px}.gap{flex:1;pointer-events:none!important}
+#info{position:absolute;z-index:2;left:16px;top:74px;max-width:300px;pointer-events:none}
+#info b{display:block;font-weight:600;font-size:40px;line-height:1;letter-spacing:-.045em}#info span{color:var(--dim)}
+#bal{pointer-events:auto;text-align:left;min-height:44px;margin-top:12px;border-radius:20px;background:rgba(244,246,250,.96);color:#0b0d13;padding:10px 15px;line-height:1.25;white-space:normal}
+#bal::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:var(--c,var(--mint))}
+#key{margin-top:10px;font-size:15px;color:var(--dim)}#key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}#key div+div{margin-top:3px}
+#bottom{position:absolute;z-index:3;left:0;right:0;bottom:0;padding-top:26px;background:linear-gradient(transparent,rgba(5,6,8,.9) 34%)}
+#hts{display:flex;gap:8px;align-items:center;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none}#hts span{color:var(--dim);white-space:nowrap}
+#hts button,#hts span{flex:none}#hts button{min-height:44px;border-radius:99px;padding:0 16px;background:#222734;white-space:nowrap}#hts button[aria-pressed=true]{background:#f4f6fa;color:#0b0d13}#hts .ok::after{content:" ✓";color:var(--mint)}#hts .ok[aria-pressed=true]::after{color:#0a7a4e}
+#tray{display:flex;gap:8px;overflow-x:auto;padding:0 16px 16px;scrollbar-width:none;touch-action:pan-x}#tray::-webkit-scrollbar,#hts::-webkit-scrollbar{display:none}
+#tray button{flex:none;width:104px;background:rgba(34,39,52,.92);border-radius:22px;padding:6px 6px 11px;font-size:15px;line-height:1.15;touch-action:pan-x}
+#tray img{display:block;width:100%;height:66px;object-fit:contain;pointer-events:none}#tray button.held{background:var(--mint);color:#0b0d13}
+.card{position:absolute;z-index:4;background:#f4f6fa;color:#0b0d13;border-radius:28px;padding:22px 24px 24px;overflow-y:auto}
+.card h2{font-size:30px;padding-right:48px}.card p{color:#363d4c;margin-top:8px}.card .mat{color:#0a7a4e;font-weight:600;margin-top:4px}
+.card .b{background:#0b0d13;color:#fff}.card .b.l{background:#dfe3eb;color:#0b0d13}.card .b.go{background:var(--mint);color:#0b0d13}
+.x{position:absolute;right:14px;top:14px;width:44px;height:44px;border-radius:50%;background:#dfe3eb;color:#0b0d13;font-size:23px;line-height:1}
+.line{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}.count{display:flex;align-items:center;gap:12px;margin-top:14px;font-weight:600}.count output{font-size:30px;letter-spacing:-.04em;min-width:22px;text-align:center}
+.bar{height:14px;border-radius:99px;background:#dfe3eb;margin:16px 0 6px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:var(--mint)}.bar.bad i{background:#ff5a36}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}.facts b{display:block;font-size:26px;line-height:1.05;font-weight:600;letter-spacing:-.04em}.facts span{display:block;font-size:15px;color:#4a5263;margin-top:3px;line-height:1.3}
+.tip{background:#fff;border-radius:18px;padding:13px 16px;margin-top:16px!important;color:#0b0d13!important}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}caption{text-align:left;font-weight:600;padding-bottom:4px}td{border-top:1px solid #cdd3de;padding:7px 0}td:last-child{text-align:right;font-weight:600}
+#part{right:16px;top:74px;width:310px;max-height:calc(100% - 290px)}#result{right:16px;top:74px;width:372px;max-height:calc(100% - 92px)}
+#hud{position:absolute;z-index:2;left:clamp(20px,4vw,56px);bottom:clamp(26px,6vh,60px);pointer-events:none}#hud b{display:block;font-size:clamp(52px,9vw,104px);line-height:.95;font-weight:600;letter-spacing:-.05em}#hud span{color:var(--dim);font-size:clamp(18px,2.3vw,25px)}
+#toast{position:absolute;z-index:6;left:50%;bottom:216px;transform:translateX(-50%);background:#f4f6fa;color:#0b0d13;font-weight:600;border-radius:99px;padding:12px 20px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center}#toast.on{opacity:1}
+dialog{border:0;border-radius:32px;background:#f4f6fa;color:#0b0d13;padding:28px;width:min(800px,calc(100vw - 24px));max-height:calc(100% - 28px);overflow-y:auto}dialog::backdrop{background:rgba(5,6,8,.72)}dialog h2{font-size:clamp(32px,5vw,46px);padding-right:50px}dialog p{color:#4a5263;margin-top:8px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:20px}.grid button{background:#0b0d13;color:#fff;border-radius:24px;padding:8px 8px 16px;text-align:left;line-height:1.25;font-size:18px}.grid img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:18px;margin-bottom:10px;background:radial-gradient(#3a4256,#10131b 75%)}.grid span{display:block;font-weight:500;font-size:15px;color:#b9c1d0;margin-top:4px}.grid button>*{margin-left:8px;margin-right:8px}.grid img{margin:0 0 10px;}
+ol.real{list-style:none;counter-reset:s;padding:0;margin:20px 0 0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}ol.real li{counter-increment:s;background:#fff;border-radius:22px;padding:18px}ol.real li::before{content:counter(s);display:block;font-size:40px;line-height:1;font-weight:600;letter-spacing:-.05em;color:#0a7a4e;margin-bottom:8px}
+.txt .b.l{margin-top:18px}
+@media(max-width:899px) and (orientation:portrait),(max-width:759px){#part{left:12px;right:12px;top:auto;bottom:194px;width:auto;max-height:40%;padding:16px 18px}#part h2{font-size:24px}#part p{margin-top:4px}#part .line,#part .count{margin-top:10px}#result{left:12px;right:12px;top:auto;bottom:12px;width:auto;max-width:560px;margin:0 auto;max-height:66%}}
+@media(max-width:759px){.top{padding:8px 10px;gap:6px}.top h1{display:none}.b{padding:0 14px;font-size:15px;min-height:44px}.b.sq{width:44px}#info{left:12px;top:62px;max-width:230px}#info b{font-size:32px}#tray button{width:88px}#tray img{height:52px}#tray,#hts{padding-left:12px}#result{padding:18px 18px 20px}#result h2{font-size:26px}.facts b{font-size:22px}#key{display:none}#hud{bottom:26px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="top" id="bar"><h1>Egg Drop Lab</h1><button class="b" id="ideas" type="button">Designs</button><button class="b sq" id="undo" type="button" aria-label="Undo">↶</button><button class="b sq" id="redo" type="button" aria-label="Redo">↷</button><span class="gap"></span><button class="b" id="real" type="button">Print it</button><button class="b go" id="drop" type="button">Drop it</button></div>
+<div id="info"><b id="grams"></b><span>with the egg</span><br><button id="bal" type="button" aria-live="polite"></button><div id="key"><div><i style="background:#ffd43b"></i>Weight dot: the heavy middle</div><div><i style="background:#4cc9f0"></i>Wind dot: where air pushes</div></div></div>
+<aside class="card" id="part" hidden></aside><aside class="card" id="result" hidden aria-live="polite"></aside>
+<div id="hud" hidden><b id="hm"></b><span id="hs"></span></div>
+<div id="bottom"><div id="hts" role="group" aria-label="Drop height"></div><div id="tray" aria-label="Parts"></div></div>
+<div id="toast" role="status"></div>
+<dialog id="dideas"><button class="x" type="button" data-x aria-label="Close">×</button><h2>Start from a design</h2><p>Drop it, see what breaks, then make it better.</p><div class="grid" id="igrid"></div></dialog>
+<dialog id="dreal"><button class="x" type="button" data-x aria-label="Close">×</button><h2>Now build it for real</h2><p>Use this page to test your idea first. It’s a lot cheaper than eggs.</p>
+<ol class="real"><li>Print the rubbery parts in TPU. Print the light parts in foamy LW-PLA. Doing one plastic at a time is easiest.</li><li>Print the egg pod in normal PLA. Measure your egg first, since eggs come in different sizes. Leave room for a little padding.</li><li>Glue or tape the parts together. TPU and PLA don’t stick well on their own.</li><li>Test with a hard-boiled egg. Drop it, look at what broke, and change just one thing. Then try again!</li></ol>
+<p class="tip">Drop it outside, with an adult. Never climb on a roof or lean out of a window.</p>
+<p style="font-size:15px">This is a game, so real drops won’t match the numbers exactly. The ideas are real: heavy end down, fins up high, soft feet, slow fall.</p></dialog>
+<script src="vendor/three.min.js"></script>
+<script>
+{
+/* ---------- the parts. Sizes in cm, weight in grams ---------- */
+const PARTS={
+  pod:{n:'Egg pod',mat:'Hard PLA',d:'The egg rides in here. Every design needs one.',h:7,r:3.2,m:12},
+  bumper:{n:'Bumper',mat:'Rubbery TPU',d:'Squishes when it lands. That makes the stop slower and softer.',h:3,r:3.2,m:14,soft:2.1},
+  tube:{n:'Tube',mat:'Light foam PLA',d:'Makes your lander longer. Fins work best far from the egg.',h:6,r:1.3,m:3},
+  weight:{n:'Steel nut',mat:'Steel',d:'Heavy! Put it down low, and the lander wants to fall bottom first.',h:1.6,r:2.4,m:45},
+  nose:{n:'Nose cone',mat:'Light foam PLA',d:'Slips through the air. Pointy looks cool, but it lands hard.',h:5,r:3.2,m:5},
+  dish:{n:'Air dish',mat:'Light foam PLA',d:'Catches a lot of air, so you fall slower.',h:.8,r:8,m:10},
+  chute:{n:'Parachute',mat:'Thin cloth',d:'Needs a second to open. It’s no help on a short drop!',h:2.6,r:2.1,m:9,topOnly:true},
+  fin:{n:'Fins',mat:'Light foam PLA',d:'Like the feathers on a dart. Put them up high to stop the flips.',side:true,m:2.2,w:5,h:6},
+  leg:{n:'Springy legs',mat:'Rubbery TPU',d:'They bend a lot, so they soak up a big hit.',side:true,m:6,out:8,down:4.5,soft:4},
+  ball:{n:'Side bumpers',mat:'Rubbery TPU',d:'Soft bubbles. They help if you land on your side.',side:true,m:5,r:1.8,soft:1.7},
+  brake:{n:'Air brakes',mat:'Light foam PLA',d:'Flat paddles that slow you down. Put them up high.',side:true,m:3,w:4.5,out:8},
+};
+const EGG=60,RHO=1.2,GRAV=9.81,LIMIT=1500;      // LIMIT: how hard a stop (m/s²) breaks the egg
+
+/* turn a list of parts (bottom first) into one solid thing that can fall */
+function compile(D){
+  const S=[],bits=[],aero=[],pts=[];let y=0;const pod=D.findIndex(q=>q.t==='pod');
+  D.forEach((q,i)=>{const p=PARTS[q.t];S.push({q,i,t:q.t,y,h:p.h,r:p.r,down:i<pod});y+=p.h});
+  const top=y,add=(m,x,yy,z,s)=>bits.push({m:m/1000,p:[x/100,yy/100,z/100],s:s/100});
+  const last=S.length-1;let chute=null;
+  S.forEach((s,i)=>{const p=PARTS[s.t],cy=s.y+s.h/2;
+    add(p.m,0,cy,0,Math.max(s.h,s.r*2)*.33);if(s.t==='pod')add(EGG,0,cy,0,1.7);
+    if(s.t==='dish')aero.push({p:[0,cy/100,0],n:[0,1,0],A:Math.PI*p.r*p.r/1e4});
+    else aero.push({p:[0,cy/100,0],tube:1,A:2*s.r*s.h/1e4});
+    if(s.t==='chute'){chute={p:[0,(s.y+s.h)/100,0],A:.17}}
+    const tip=s.t==='nose'?[s.down?.4:s.r,s.down?s.r:.4]:[s.r,s.r];
+    [[s.y,tip[0],i===0&&s.t==='bumper'],[s.y+s.h,tip[1],i===last&&s.t==='bumper']].forEach(([yy,r,soft])=>{for(let k=0;k<6;k++){const a=k*Math.PI/3;pts.push({p:[Math.cos(a)*r/100,yy/100,Math.sin(a)*r/100],soft:soft?p.soft/100:0,k:soft?1500:0,part:i})}});
+    if(s.t==='bumper'&&i>0&&i<last)for(let k=0;k<6;k++){const a=k*Math.PI/3;pts.push({p:[Math.cos(a)*(s.r+.2)/100,cy/100,Math.sin(a)*(s.r+.2)/100],soft:.004,k:1500,part:i})}
+    (s.q.sides||[]).forEach((e,j)=>{const P=PARTS[e.t];for(let k=0;k<e.n;k++){const a=2*Math.PI*(k+(j%2?.5:0))/e.n+.4,c=Math.cos(a),z=Math.sin(a),R=s.r,at=(o,yy)=>[c*(R+o)/100,yy/100,z*(R+o)/100];
+      if(e.t==='fin'){add(P.m,c*(R+2.2),cy,z*(R+2.2),2);aero.push({p:at(2.4,cy),n:[-z,0,c],A:P.w*P.h*.78/1e4});pts.push({p:at(P.w,cy-3),soft:0,k:0,part:i},{p:at(P.w,cy+3),soft:0,k:0,part:i})}
+      if(e.t==='brake'){add(P.m,c*(R+4),cy+1,z*(R+4),2.6);aero.push({p:at(4.4,cy+1),n:[0,1,0],A:P.w*P.out/1e4});pts.push({p:at(P.out,cy+1),soft:0,k:0,part:i})}
+      if(e.t==='leg'){add(P.m,c*(R+4.2),s.y+.5,z*(R+4.2),2.8);pts.push({p:at(P.out,s.y-P.down),soft:P.soft/100,k:900,part:i,leg:1})}
+      if(e.t==='ball'){add(P.m,c*(R+1.4),cy,z*(R+1.4),1.2);pts.push({p:at(1.4+P.r,cy),soft:P.soft/100,k:4500,part:i},{p:at(1.4,cy-P.r),soft:P.soft/100,k:4500,part:i})}
+    }})});
+  let m=0;const c=[0,0,0];for(const b of bits){m+=b.m;for(let k=0;k<3;k++)c[k]+=b.m*b.p[k]}for(let k=0;k<3;k++)c[k]/=m;
+  const I=[[0,0,0],[0,0,0],[0,0,0]];for(const b of bits){const d=b.p.map((v,k)=>v-c[k]),d2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];for(let i=0;i<3;i++)for(let j=0;j<3;j++)I[i][j]+=b.m*((i===j?d2+b.s*b.s:0)-d[i]*d[j])}
+  const rel=o=>({...o,p:o.p.map((v,k)=>v-c[k])}),P=S[pod],noseUp=S[last].t==='nose',noseDown=S[0].t==='nose';
+  const B={S,m,c,I,Iinv:inv3(I),aero:aero.map(rel),pts:pts.map(rel),chute:chute&&rel(chute),egg:[0-c[0],(P.y+P.h/2)/100-c[1],0-c[2]],top,
+    ends:[rel({p:[0,0,0],r:S[0].r/100,cd:noseDown?.3:1}),rel({p:[0,top/100,0],r:S[last].r/100,cd:noseUp?.3:1})]};
+  B.low=Math.min(...B.pts.map(q=>q.p[1]));return B;
+}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],mul=(M,v)=>M.map(r=>dot(r,v));
+function inv3(m){const [a,b,c]=m,x=cross(b,c),y=cross(c,a),z=cross(a,b),d=1/dot(a,x);return [[x[0]*d,y[0]*d,z[0]*d],[x[1]*d,y[1]*d,z[1]*d],[x[2]*d,y[2]*d,z[2]*d]]}
+const rot=([x,y,z,w],v)=>{const t=cross([x,y,z],v).map(q=>2*q),u=cross([x,y,z],t);return [v[0]+w*t[0]+u[0],v[1]+w*t[1]+u[1],v[2]+w*t[2]+u[2]]},unrot=([x,y,z,w],v)=>rot([-x,-y,-z,w],v);
+
+/* push of the air, worked out in the lander's own frame. v = how it moves through the air, w = its spin */
+function wind(B,v,w,F,T){
+  const push=(p,f)=>{const t=cross(p,f);for(let k=0;k<3;k++){F[k]+=f[k];T[k]+=t[k]}},at=p=>{const s=cross(w,p);return [v[0]+s[0],v[1]+s[1],v[2]+s[2]]};
+  for(const a of B.aero){const u=at(a.p),sp=Math.hypot(...u);if(sp<.05)continue;const q=.5*RHO*a.A;
+    if(a.tube){const s=Math.hypot(u[0],u[2]);push(a.p,[-q*s*u[0],0,-q*s*u[2]])}
+    else{const s=dot(u,a.n)/sp,cn=Math.sign(s)*Math.min(3*Math.abs(s),1.05)*q*sp*sp,cd=.45*Math.abs(s)*q*sp;push(a.p,[0,1,2].map(k=>-cn*a.n[k]-cd*u[k]))}}
+  // the end that goes first gets pushed sideways. That's what makes a plain tube flip!
+  const e=B.ends[v[1]<0?0:1],u=at(e.p),sp=Math.hypot(...u),A=Math.PI*e.r*e.r;push(e.p,[-RHO*A*sp*u[0],-.5*RHO*A*e.cd*Math.abs(u[1])*u[1],-RHO*A*sp*u[2]]);
+}
+/* will it fly straight? Lean it over a little and see which way the air turns it */
+function balance(B){
+  const a=.2,F=[0,0,0],T=[0,0,0];wind(B,[Math.sin(a)*8,-Math.cos(a)*8,0],[0,0,0],F,T);
+  const cp=F[0]?-T[2]/F[0]:0;                           // the wind dot, compared with the weight dot (m)
+  const g=[0,0,0],t=[0,0,0];wind(B,[Math.sin(2.94)*8,-Math.cos(2.94)*8,0],[0,0,0],g,t);
+  return {cp:cp*100+B.c[1]*100,com:B.c[1]*100,margin:cp*100,lean:Math.hypot(B.c[0],B.c[2])*100};
+}
+const quatOf=(a,x,y,z)=>{const s=Math.sin(a/2);return [x*s,y*s,z*s,Math.cos(a/2)]};
+function launch(B,height){return {B,H:height,p:[0,height-B.low+.0,0],v:[0,0,0],q:quatOf(.11,.8,0,.6),w:[.15,.1,-.2],t:0,open:0,hit:null,since:0,peak:0,feel:[0,0,0],now:0,turned:0,squish:0,comp:new Float32Array(B.pts.length),broke:false,done:false}}
+/* move time forward by dt seconds */
+function advance(s,dt){
+  const B=s.B;let left=dt;
+  while(left>1e-9&&!s.done){
+    const near=s.p[1]<.32+Math.abs(s.v[1])*.004,h=Math.min(left,near?1/6000:1/600);left-=h;s.t+=h;
+    const gust=[1.2+.7*Math.sin(s.t*1.7),0,.5*Math.sin(s.t*1.1+1)],air=Math.min(1,s.p[1]/2+.3);
+    const vb=unrot(s.q,[0,1,2].map(k=>s.v[k]-gust[k]*air)),wb=unrot(s.q,s.w),F=[0,0,0],T=[0,0,0];wind(B,vb,wb,F,T);
+    if(B.chute){if(s.t>.7&&s.v[1]<-3&&!s.pull)s.pull=s.t;if(s.pull)s.open=Math.min(1,(s.t-s.pull)/.7);
+      if(s.open>0&&!s.hit){const r=cross(wb,B.chute.p),u=[0,1,2].map(k=>vb[k]+r[k]),sp=Math.hypot(...u),q=.5*RHO*1.35*B.chute.A*s.open*s.open*sp,f=u.map(x=>-q*x),t=cross(B.chute.p,f);for(let k=0;k<3;k++){F[k]+=f[k];T[k]+=t[k]-wb[k]*2e-4*s.open}}}
+    // the ground pushes back on every corner that touches it
+    let squish=0;const G=[0,0,0];
+    if(near)for(let i=0;i<B.pts.length;i++){const c=B.pts[i],r=rot(s.q,c.p),x=-(s.p[1]+r[1]);if(x<=0){s.comp[i]=0;continue}
+      const vp=cross(s.w,r),vy=s.v[1]+vp[1],vx=s.v[0]+vp[0],vz=s.v[2]+vp[2],hard=26000;let f=0;
+      if(c.soft){f=c.k*Math.min(x,c.soft)+(x>c.soft?hard*(x-c.soft):0);f=vy<0?f-vy*c.k*.0035:f*.1;   // rubber gives back only part of the push, so it doesn't bounce forever
+        squish=Math.max(squish,Math.min(1,x/c.soft));s.comp[i]=Math.min(x,c.soft)}
+      else f=hard*x-vy*(vy<0?14:30);
+      if(f<=0)continue;if(!s.hit)s.hit={speed:Math.hypot(...s.v),tilt:Math.acos(Math.max(-1,Math.min(1,rot(s.q,[0,1,0])[1])))*180/Math.PI,soft:!!c.soft,t:s.t,turned:s.turned,open:s.open};
+      const vt=Math.hypot(vx,vz)+.02,mu=.55*f,W=[-mu*vx/vt,f,-mu*vz/vt],b=unrot(s.q,W),t=cross(c.p,b);for(let k=0;k<3;k++){G[k]+=W[k];T[k]+=t[k]}}
+    s.squish=squish;
+    const Fw=rot(s.q,F).map((f,k)=>f+G[k]),acc=Fw.map((f,k)=>f/B.m);
+    const Iw=mul(B.I,wb),gy=cross(wb,Iw),al=mul(B.Iinv,T.map((t,k)=>t-gy[k]));
+    // what the egg feels, softened a little by the padding in the pod
+    const e=B.egg,ae=cross(al,e),ce=cross(wb,cross(wb,e)),ab=unrot(s.q,acc),k1=h/(.0016+h);for(let k=0;k<3;k++)s.feel[k]+=(ab[k]+ae[k]+ce[k]-s.feel[k])*k1;
+    s.now=Math.hypot(...s.feel);if(s.hit){s.peak=Math.max(s.peak,s.now);if(s.peak>LIMIT)s.broke=true}
+    for(let k=0;k<3;k++){s.v[k]+=(acc[k]-(k===1?GRAV:0))*h;s.p[k]+=s.v[k]*h;wb[k]=Math.max(-90,Math.min(90,wb[k]+al[k]*h))}
+    if(s.hit)for(let k=0;k<3;k++)wb[k]*=1-h*(squish?14:3);
+    s.w=rot(s.q,wb);if(!s.hit)s.turned+=Math.hypot(wb[0],wb[2])*h;const [x,y,z,w]=s.q,[a,b,c]=s.w,n=[x+.5*h*(a*w+b*z-c*y),y+.5*h*(b*w+c*x-a*z),z+.5*h*(c*w+a*y-b*x),w+.5*h*(-a*x-b*y-c*z)],l=Math.hypot(...n);s.q=n.map(v=>v/l);
+    if(s.hit){s.since+=h;if(s.since>6||(s.since>.5&&Math.hypot(...s.v)<.03&&Math.hypot(...s.w)<.1))s.done=true}
+    if(s.t>90)s.done=true;
+  }
+  return s;
+}
+
+const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const toast=t=>{$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),2600)};
+const P=(t,...s)=>({t,sides:s.map(([a,n])=>({t:a,n}))});
+const IDEAS=[
+  ['The flipper','The egg is up top. Uh oh. Can you fix it?',()=>[P('bumper'),P('pod')]],
+  ['The dart','Fins up high keep it straight.',()=>[P('bumper'),P('pod'),P('tube'),P('tube',['fin',4])]],
+  ['The spider','Springy legs and air brakes.',()=>[P('bumper'),P('pod',['leg',4]),P('tube',['brake',4])]],
+  ['The floater','Great from up high. Bad from a ladder!',()=>[P('bumper'),P('pod'),P('tube'),P('chute')]],
+  ['The flower','A big dish catches the air.',()=>[P('bumper'),P('pod',['leg',4]),P('tube'),P('dish')]],
+  ['The needle','Fast and pointy. What could go wrong?',()=>[P('nose'),P('pod'),P('tube',['fin',4])]]];
+const HTS=[[2,'Ladder'],[5,'Rooftop'],[10,'Treetop'],[25,'Water tower'],[60,'Crane']];
+let D=IDEAS[0][2](),sel=null,past=[],future=[],height=2,won={},log=[],mode='build',S=null;
+const snap=()=>JSON.stringify(D),copy=d=>JSON.parse(JSON.stringify(d));
+function keep(){try{localStorage.setItem('printlab-egg',JSON.stringify({D,won,height}))}catch(e){}}
+function clean(d){                                     // only trust saved designs that make sense
+  if(!Array.isArray(d))return null;const o=d.filter(q=>q&&Object.prototype.hasOwnProperty.call(PARTS,q.t)&&!PARTS[q.t].side).slice(0,10).map(q=>({t:q.t,sides:(Array.isArray(q.sides)?q.sides:[]).filter(e=>e&&PARTS[e.t]?.side).slice(0,2).map(e=>({t:e.t,n:clamp(Math.round(+e.n)||4,1,8)}))}));
+  return o.filter(q=>q.t==='pod').length===1&&o.every((q,i)=>q.t!=='chute'||i===o.length-1)?o:null}
+try{const s=JSON.parse(localStorage.getItem('printlab-egg'));if(s){D=clean(s.D)||D;if(s.won&&typeof s.won==='object')won=s.won;if(HTS.some(h=>h[0]===s.height))height=s.height}}catch(e){}
+function change(f){past.push(snap());if(past.length>80)past.shift();future=[];f();fresh()}
+function step(a,b){if(!a.length)return;b.push(snap());D=JSON.parse(a.pop());sel=null;fresh()}
+$('undo').onclick=()=>step(past,future);$('redo').onclick=()=>step(future,past);
+
+/* ---------- drawing the parts, 1 unit = 1 cm ---------- */
+const box=$('stage');let gl;try{gl=window.THREE&&new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+if(!gl){$('info').innerHTML='<h2>This browser can’t show 3D. Try a different one.</h2>';$('bar').hidden=$('bottom').hidden=true}else{
+gl.setPixelRatio(Math.min(devicePixelRatio,2));box.append(gl.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,1,30000);let W=1,H=1;
+scene.add(new THREE.HemisphereLight(0xffffff,0x39435c,.8));const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-40,90,70);scene.add(sun);const rim=new THREE.DirectionalLight(0x9fc4ff,.35);rim.position.set(50,30,-80);scene.add(rim);
+const mat=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.45,...o}),
+  M={tpu:mat(0x3ddc97,{roughness:.35}),foam:mat(0xf0f3f9,{roughness:.85}),hard:mat(0x3a4256,{roughness:.4}),steel:mat(0xb9c1d0,{metalness:.3,roughness:.3}),red:mat(0xff5a36,{side:2,roughness:.7}),cloth:mat(0xf4f6fa,{side:2,roughness:.8}),egg:mat(0xf1cda6,{roughness:.55}),shell:mat(0xf1cda6,{roughness:.6,side:2}),yolk:mat(0xffb800,{roughness:.2}),white:mat(0xffffff,{transparent:true,opacity:.75,roughness:.15}),string:new THREE.LineBasicMaterial({color:0xa3abbb,transparent:true,opacity:.7})};
+const GEO={},G=(k,f)=>GEO[k]||(GEO[k]=f());
+const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+const lathe=(k,pts,seg=48)=>G(k,()=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),seg));
+const pipe=(r,i,h)=>lathe('p'+[r,i,h],[[r,0],[r,h],[i,h],[i,0],[r,0]]);
+const plate=(k,pts,d)=>G(k,()=>{const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:.08,bevelThickness:.08,bevelSegments:2});g.translate(0,0,-d/2);return g});
+function eggMesh(){return G('egg',()=>{const p=[];for(let i=0;i<=28;i++){const a=i/28*Math.PI,y=-Math.cos(a);p.push(new THREE.Vector2(Math.max(.001,Math.sin(a)*2.2*(1-.13*y)),y*2.85))}return new THREE.LatheGeometry(p,40)})}
+/* one stack part, with its bottom at y = 0 */
+function stackPart(t,down){
+  const g=new THREE.Group(),p=PARTS[t];g.userData.t=t;
+  if(t==='pod'){mesh(pipe(3.2,2.2,.6),M.hard,g);mesh(pipe(3.2,2.4,.6),M.hard,g,0,6.4);for(let k=0;k<5;k++){const a=k*Math.PI*.4;mesh(G('post',()=>new THREE.CylinderGeometry(.24,.24,6,10)),M.hard,g,Math.cos(a)*2.85,3.5,Math.sin(a)*2.85)}g.userData.egg=mesh(eggMesh(),M.egg,g,0,3.5)}
+  if(t==='bumper'){const q=new THREE.Group();g.add(q);g.userData.squash=q;mesh(G('bcap',()=>new THREE.CylinderGeometry(3.2,3.2,.35,48)),M.tpu,q,0,2.82);for(let k=0;k<7;k++){const a=k*Math.PI/3,r=k<6?2.12:0;mesh(pipe(1.08,.72,2.7),M.tpu,q,Math.cos(a)*r,0,Math.sin(a)*r)}}
+  if(t==='tube'){mesh(G('tube',()=>new THREE.CylinderGeometry(1.3,1.3,6,36)),M.foam,g,0,3);for(const y of [.2,5.8])mesh(G('cuff',()=>new THREE.CylinderGeometry(1.55,1.55,.4,36)),M.hard,g,0,y)}
+  if(t==='weight'){const c=mesh(G('nut',()=>{const s=new THREE.Shape();for(let k=0;k<6;k++){const a=k*Math.PI/3;s[k?'lineTo':'moveTo'](Math.cos(a)*2.4,Math.sin(a)*2.4)}const h=new THREE.Path();h.absarc(0,0,1.15,0,Math.PI*2,true);s.holes.push(h);const e=new THREE.ExtrudeGeometry(s,{depth:1.3,bevelEnabled:true,bevelSize:.14,bevelThickness:.15,bevelSegments:3,curveSegments:24});e.rotateX(-Math.PI/2);e.translate(0,.15,0);return e}),M.steel,g)}
+  if(t==='nose'){const q=mesh(lathe('nose',[[.001,0],[3.2,0],[3.1,.8],[2.75,1.9],[2.15,3.1],[1.3,4.2],[.55,4.85],[.001,5]]),M.foam,g);if(down){q.rotation.x=Math.PI;q.position.y=5}}
+  if(t==='dish'){mesh(lathe('dish',[[.001,.15],[2,.15],[8,.8],[8,1],[2,.45],[.001,.45]],64),M.foam,g);mesh(G('hub',()=>new THREE.CylinderGeometry(1.5,1.5,.8,32)),M.hard,g,0,.4)}
+  if(t==='chute'){mesh(G('pack',()=>new THREE.CylinderGeometry(1.7,2.1,2.4,32)),M.red,g,0,1.2);mesh(G('lid',()=>new THREE.CylinderGeometry(1.75,1.75,.3,32)),M.hard,g,0,2.45)}
+  return g}
+/* one side part, built sticking out along +x from the wall of the part it sits on */
+function sidePart(t,h){
+  const g=new THREE.Group(),c=h/2;
+  if(t==='fin')mesh(plate('fin',[[0,-2.6],[4.6,-3.4],[4.6,-.9],[1.6,3],[0,3]],.22),M.foam,g,0,c);
+  if(t==='brake'){mesh(G('arm',()=>new THREE.BoxGeometry(2,.5,.7)),M.hard,g,.9,c+1);const b=mesh(plate('brake',[[1.4,-1.7],[7.6,-2.25],[8,-1.8],[8,1.8],[7.6,2.25],[1.4,1.7]],.25),M.foam,g,0,c+1);b.rotation.x=Math.PI/2}
+  if(t==='ball'){mesh(G('stub',()=>new THREE.BoxGeometry(1,.6,.6)),M.hard,g,.2,c);const b=mesh(G('ball',()=>new THREE.SphereGeometry(1.8,30,20)),M.tpu,g,1.5,c);g.userData.squash=b}
+  if(t==='leg'){const q=new THREE.Group();q.position.set(0,.6,0);g.add(q);g.userData.leg=q;mesh(G('leg',()=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-.1,0],[3.2,1.2],[6.6,-.6],[7.9,-3],[7.8,-4.7]].map(p=>new THREE.Vector3(...p,0))),30,.34,10)),M.tpu,q);const f=mesh(G('foot',()=>new THREE.SphereGeometry(.75,20,14)),M.tpu,q,7.9,-4.75);f.scale.y=.5}
+  return g}
+function craft(d,mark){
+  const g=new THREE.Group();let y=0;const pod=d.findIndex(q=>q.t==='pod');g.userData.rows=[];
+  d.forEach((q,i)=>{const s=stackPart(q.t,i<pod);s.position.y=y;g.add(s);const row={i,y,h:PARTS[q.t].h,r:PARTS[q.t].r,g:s,sides:[]};g.userData.rows.push(row);s.traverse(o=>o.userData.pick={i});
+    (q.sides||[]).forEach((e,j)=>{for(let k=0;k<e.n;k++){const a=2*Math.PI*(k+(j%2?.5:0))/e.n+.4,w=new THREE.Group(),p=sidePart(e.t,row.h);p.position.x=PARTS[q.t].r;w.add(p);w.rotation.y=-a;s.add(w);w.traverse(o=>o.userData.pick={i,j});row.sides.push({w,p,j})}});y+=row.h});
+  g.userData.h=y;return g}
+let body=null,ghost=null,held=null,B=null,info=null;
+/* the drop zone: a glowing ring, and a tall ruler */
+const rings=[],zone=new THREE.Group();scene.add(zone);{
+  const f=mesh(new THREE.CircleGeometry(900,64),new THREE.MeshBasicMaterial({color:0x0d1017}),zone,0,-.12);f.rotation.x=-Math.PI/2;const gr=new THREE.GridHelper(600,60,0x2f3a52,0x1d2433);gr.position.y=-.06;zone.add(gr);
+  for(const [r,o] of [[14,.9],[30,.35]]){const q=mesh(new THREE.RingGeometry(r,r+.5,80),new THREE.MeshBasicMaterial({color:0x3ddc97,transparent:true,opacity:o}),zone,0,0);q.rotation.x=-Math.PI/2;rings.push(q)}}
+const ruler=new THREE.Group();scene.add(ruler);
+function measure(h){ruler.clear();mesh(new THREE.BoxGeometry(.35,h*100,.35),new THREE.MeshBasicMaterial({color:0x3ddc97}),ruler,-26,h*50,-22);const st=h<=5?.5:h<=10?1:h<=25?2.5:5;for(let m=st;m<=h+.01;m+=st){mesh(new THREE.BoxGeometry(3,.35,.35),new THREE.MeshBasicMaterial({color:0x3ddc97}),ruler,-24.6,m*100,-22);
+  const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.fillStyle='#f4f6fa';g.font='600 66px "Inter Tight",sans-serif';g.textAlign='right';g.fillText(m+' m',246,70);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));s.scale.set(13,4.9,1);s.position.set(-34,m*100,-22);ruler.add(s)}}
+/* a round launch table to build on */
+const table=new THREE.Group();scene.add(table);{const t=mesh(new THREE.CylinderGeometry(15,15.4,1.1,72),mat(0x222734,{roughness:.6}),table,0,-.55);const q=mesh(new THREE.TorusGeometry(15,.12,8,90),new THREE.MeshBasicMaterial({color:0x3ddc97}),table);q.rotation.x=Math.PI/2}
+/* the two balance dots, drawn on top of everything */
+const dots=new THREE.Group();scene.add(dots);const dot=(c,x)=>{const m=mesh(new THREE.SphereGeometry(.62,24,16),new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true}),dots);m.renderOrder=9;const l=mesh(new THREE.BoxGeometry(7,.1,.1),m.material,m,x*3.6);l.renderOrder=9;return m};const dW=dot(0xffd43b,1),dA=dot(0x4cc9f0,-1);
+/* the open parachute */
+const canopy=new THREE.Group();scene.add(canopy);{for(let k=0;k<8;k++){const g=new THREE.SphereGeometry(23,8,14,k*Math.PI/4,Math.PI/4,0,1.25);g.translate(0,8,0);mesh(g,k%2?M.red:M.cloth,canopy)}
+  const v=[];for(let k=0;k<8;k++){const a=k*Math.PI/4;v.push(0,-24,0,Math.cos(a)*21.8,15.2,Math.sin(a)*21.8)}const l=new THREE.BufferGeometry();l.setAttribute('position',new THREE.Float32BufferAttribute(v,3));canopy.add(new THREE.LineSegments(l,M.string))}canopy.visible=false;
+/* the mess */
+const goo=new THREE.Group();scene.add(goo);{const w=mesh(new THREE.SphereGeometry(1,36,14),M.white,goo);w.scale.set(6.5,.25,5.2);const y=mesh(new THREE.SphereGeometry(1.9,28,18),M.yolk,goo,.8,.35,.4);y.scale.y=.5;for(const [x,z,r] of [[-4.6,2.2,.4],[4.3,-3,2.4]]){const h=mesh(G('half',()=>new THREE.SphereGeometry(2.2,30,14,0,Math.PI*2,0,Math.PI/2)),M.shell,goo,x,.9,z);h.rotation.set(2.6,r,.5);h.scale.y=1.25}}goo.visible=false;
+
+const view={yaw:.5,pitch:.2,dist:60,y:8};
+function size(){W=box.clientWidth;H=box.clientHeight;gl.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}new ResizeObserver(size).observe(box);size();
+const low=d=>{const b=compile(d);return -Math.min(0,(b.low+b.c[1])*100)};     // legs hang below, so lift the lander up
+/* put the design on the table. "try" is a part being held over a spot */
+function show(d=D,mark=null){
+  if(body)scene.remove(body);body=craft(d);body.position.y=low(d);scene.add(body);
+  if(mark)body.traverse(o=>{const p=o.userData.pick;if(o.isMesh&&p&&p.i===mark.i&&(mark.j==null||p.j===mark.j)){o.material=o.material.clone();o.material.emissive=new THREE.Color(0x3ddc97);o.material.emissiveIntensity=.35}});
+}
+function fresh(){
+  B=compile(D);info=balance(B);show(D,sel);keep();$('undo').disabled=!past.length;$('redo').disabled=!future.length;
+  $('grams').textContent=Math.round(B.m*1000)+' grams';const y=low(D);dW.position.set(B.c[0]*100,info.com+y,B.c[2]*100);dA.position.set(0,clamp(info.cp,-3,B.top+3)+y,0);
+  const chute=D[D.length-1].t==='chute',b=info.lean>.35?['Lopsided! It will tip to one side.','#ffb347']:info.margin>1?['Flies straight, like a dart.','#3ddc97']:info.margin>-.6?['A bit wobbly. Try fins or brakes up high.','#ffb347']:chute?['It tips until the parachute opens.','#ffb347']:['It will flip over in the air!','#ff5a36'];$('bal').textContent=b[0];$('bal').style.setProperty('--c',b[1]);panel()}
+$('bal').onclick=()=>toast(info.margin>1?'The wind dot is above the weight dot. The air holds the top back!':'Get the blue wind dot above the yellow weight dot. Add fins up high, or weight down low.');
+function heights(){$('hts').innerHTML='<span>Drop from</span>'+HTS.map(([h,n])=>`<button type="button" data-h="${h}" class="${won[h]?'ok':''}" aria-pressed="${h===height}">${n}, ${h} m</button>`).join('')}
+$('hts').onclick=e=>{const b=e.target.closest('button');if(b){height=+b.dataset.h;heights();keep()}};
+
+/* ---------- picking, dragging and snapping ---------- */
+const ray=new THREE.Raycaster(),V=new THREE.Vector3();
+const aim=(x,y)=>{const r=box.getBoundingClientRect();ray.setFromCamera({x:(x-r.left)/r.width*2-1,y:1-(y-r.top)/r.height*2},cam);return ray};
+const onScreen=(x,y,z)=>{V.set(x,y,z).project(cam);return [(V.x+1)/2*W,(1-V.y)/2*H]};
+/* every place this part could go: between two stack parts, or on the side of one */
+function spots(part,d){const y0=low(d),R=[],out=PARTS[part.t].side;let y=0;const add=(yy,x,put,mark)=>{const c=Math.cos(view.yaw),s=Math.sin(view.yaw);R.push({at:[c*x,yy+y0,-s*x],put,mark})};
+  if(out)d.forEach((q,i)=>{const p=PARTS[q.t];if(q.t!=='chute'&&q.t!=='dish'&&q.t!=='weight'&&q.t!=='nose'&&(q.sides||[]).length<2&&!(q.sides||[]).some(e=>e.t===part.t))for(const s of [-1,1])add(y+p.h/2,s*(p.r+1.6),n=>{(n[i].sides=n[i].sides||[]).push(part);return n},{i,j:(q.sides||[]).length});y+=p.h});
+  else for(let i=0;i<=d.length;i++){const top=i===d.length;if(!(PARTS[part.t].topOnly&&!top)&&!(top&&d[d.length-1].t==='chute'))add(y,0,n=>{n.splice(i,0,part);return n},{i});if(!top)y+=PARTS[d[i].t].h}
+  return R}
+let nodes=[];
+function showNodes(list){nodes.forEach(n=>{scene.remove(n.m)});nodes=list.map(s=>{const m=mesh(G('node',()=>new THREE.SphereGeometry(.75,20,14)),new THREE.MeshBasicMaterial({color:0x3ddc97,depthTest:false,transparent:true,opacity:.9}),scene,...s.at);m.renderOrder=8;return {...s,m}})}
+const nearest=(x,y,max)=>{let b=null,bd=max;const r=box.getBoundingClientRect();for(const n of nodes){const [a,c]=onScreen(...n.at),d=Math.hypot(a+r.left-x,c+r.top-y);if(d<bd){bd=d;b=n}}return b};
+const full=t=>!PARTS[t].side&&D.length>=10;
+function hold(part,from,moved){held={part,from,moved,spot:null,base:from||copy(D)};sel=null;$('part').hidden=true;show(held.base);showNodes(spots(part,held.base));for(const b of $('tray').children)b.classList.toggle('held',b.dataset.t===part.t)}
+function letGo(){held=null;showNodes([]);if(ghost){scene.remove(ghost);ghost=null}for(const b of $('tray').children)b.classList.remove('held')}
+function dragTo(x,y){
+  const n=nearest(x,y,PARTS[held.part.t].side?70:85);if(n!==held.spot){held.spot=n;show(n?n.put(copy(held.base)):held.base,n&&n.mark)}
+  if(!ghost){ghost=PARTS[held.part.t].side?sidePart(held.part.t,3):craft([held.part]);scene.add(ghost)}ghost.visible=!n;
+  const r=aim(x,y),p=new THREE.Vector3();cam.getWorldDirection(p);r.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(p,new THREE.Vector3(0,view.y,0)),V)&&ghost.position.set(V.x,V.y-1.5,V.z);ghost.rotation.y=view.yaw}
+function release(){const h=held,n=h.spot;letGo();
+  if(n){const was=snap();past.push(was);future=[];D=n.put(copy(h.base));fresh()}else if(h.from){past.push(snap());future=[];D=h.from;fresh();toast('Part taken off.')}else fresh()}
+const touches=new Map();let act=null;
+box.addEventListener('pointerdown',e=>{
+  if(mode==='fall')return;box.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);if(touches.size===2){if(held&&act?.k==='part'){letGo();fresh()}const [a,b]=[...touches.values()];act={k:'pinch',d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:view.dist};return}
+  act={k:'spin',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false};if(mode!=='build')return;
+  if(held){const n=nearest(e.clientX,e.clientY,60);act={...act,k:'place',n};return}
+  const h=aim(e.clientX,e.clientY).intersectObject(body,true)[0];if(h?.object.userData.pick)act={...act,k:'part',pick:h.object.userData.pick}});
+box.addEventListener('pointermove',e=>{
+  if(!touches.has(e.pointerId)||!act)return;touches.set(e.pointerId,[e.clientX,e.clientY]);
+  if(act.k==='pinch'){const [a,b]=[...touches.values()];if(b)view.dist=clamp(act.z*act.d/Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1])),28,170);view.mine=true;return}
+  if(!act.moved&&Math.hypot(e.clientX-act.sx,e.clientY-act.sy)<8)return;
+  if(!act.moved){act.moved=true;if(act.k==='place')act.k='spin';
+    if(act.k==='part'){const {i,j}=act.pick;if(j==null&&D[i].t==='pod')act.k='spin';else{const d=copy(D),part=j==null?d.splice(i,1)[0]:d[i].sides.splice(j,1)[0];hold(part,d,true)}}}
+  if(act.k==='part')dragTo(e.clientX,e.clientY);else if(act.k==='spin'){view.yaw-=(e.clientX-act.x)*.008;view.pitch=clamp(view.pitch+(e.clientY-act.y)*.005,-.1,1.35);act.x=e.clientX;act.y=e.clientY}});
+function up(e){if(!touches.delete(e.pointerId)||!act)return;const a=act;act=null;if(a.k==='pinch')return;
+  if(a.k==='part'){if(a.moved){if(held)release()}else{sel=a.pick;fresh()}}
+  else if(a.k==='place'){if(a.n){held.spot=a.n;release()}else{letGo();fresh()}}
+  else if(!a.moved&&mode==='build'&&!held){sel=null;fresh()}}
+box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+box.addEventListener('wheel',e=>{e.preventDefault();view.mine=true;view.dist=clamp(view.dist*Math.exp(e.deltaY*.0012),28,170)},{passive:false});
+/* the tray: pull a part up onto the lander, or tap it and then tap a green dot */
+let pull=null;
+$('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b&&mode==='build')pull={t:b.dataset.t,x:e.clientX,y:e.clientY,on:false,id:e.pointerId,mouse:e.pointerType==='mouse'}});
+addEventListener('pointermove',e=>{if(!pull||e.pointerId!==pull.id)return;if(!pull.on){const dy=pull.y-e.clientY,dx=Math.abs(e.clientX-pull.x);if(pull.mouse?Math.hypot(dx,dy)>8:dy>10&&dy>dx*.8){if(full(pull.t)){toast('That’s tall enough! Take a part off first.');pull=null;return}pull.on=true;hold(make(pull.t))}else return}dragTo(e.clientX,e.clientY)});
+const make=t=>PARTS[t].side?{t,n:4}:{t,sides:[]};
+addEventListener('pointerup',e=>{if(pull&&e.pointerId===pull.id){if(pull.on){release();pull.did=performance.now()}const p=pull;pull=null;if(p.on)swallow=performance.now()}});addEventListener('pointercancel',e=>{if(pull&&e.pointerId===pull.id){if(pull.on){letGo();fresh()}pull=null}});let swallow=-1e9;
+$('tray').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||mode!=='build'||performance.now()-swallow<300)return;const t=b.dataset.t;if(held?.part.t===t){letGo();fresh();return}if(full(t))return toast('That’s tall enough! Take a part off first.');if(held)letGo();hold(make(t));if(!nodes.length){letGo();fresh();return toast(t==='chute'?'You already have a parachute.':'There’s no free spot for that.')}toast('Tap a green dot to put it there.')});
+addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||mode!=='build')return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click()}else if((e.key==='Delete'||e.key==='Backspace')&&sel)off();else if(e.key==='Escape'){letGo();sel=null;fresh()}});
+function off(){const {i,j}=sel;if(j==null&&D[i].t==='pod')return;const s=sel;sel=null;change(()=>s.j==null?D.splice(s.i,1):D[s.i].sides.splice(s.j,1))}
+function panel(){
+  const A=$('part');if(!sel||mode!=='build'){A.hidden=true;return}const q=D[sel.i],e=sel.j==null?q:q?.sides[sel.j];if(!e){sel=null;A.hidden=true;return}const p=PARTS[e.t],pod=e.t==='pod';A.hidden=false;
+  A.innerHTML=`<button class="x" type="button" data-a="shut" aria-label="Close">×</button><h2>${p.n}</h2><div class="mat">${p.mat}</div><p>${p.d}</p>${p.side?`<div class="count">How many?<button class="b l sq" type="button" data-a="less" aria-label="Fewer"${e.n<2?' disabled':''}>−</button><output>${e.n}</output><button class="b l sq" type="button" data-a="more" aria-label="More"${e.n>7?' disabled':''}>+</button></div>`:''}
+  ${pod?'':`<div class="line">${p.side||p.topOnly?'':`<button class="b l" type="button" data-a="up"${can(1)?'':' disabled'}>Move up</button><button class="b l" type="button" data-a="down"${can(-1)?'':' disabled'}>Move down</button>`}<button class="b" type="button" data-a="off">Take off</button></div>`}`}
+const can=k=>{const j=sel.i+k;return j>=0&&j<D.length&&D[j].t!=='chute'};
+$('part').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;if(a==='shut'){sel=null;fresh()}if(a==='off')off();if(a==='more'||a==='less')change(()=>{const s=D[sel.i].sides[sel.j];s.n=clamp(s.n+(a==='more'?1:-1),1,8)});if(a==='up'||a==='down'){const k=a==='up'?1:-1;change(()=>{const [q]=D.splice(sel.i,1);D.splice(sel.i+k,0,q);sel={i:sel.i+k}})}};
+
+/* ---------- the drop ---------- */
+let bitsFly=[],over=0,slow=1,lookY=0,face=null;
+function drop(){
+  if(mode==='fall')return;letGo();sel=null;$('part').hidden=$('result').hidden=true;B=compile(D);S=launch(B,height);mode='fall';over=0;bitsFly=[];goo.visible=false;show(D);measure(height);$('hud').hidden=false;$('info').hidden=$('bottom').hidden=true;$('bar').style.visibility='hidden';dots.visible=table.visible=false;
+  if(still){while(!S.done)advance(S,.02)}
+}
+$('drop').onclick=drop;
+function place(){                                       // move the drawing to where the physics says it is
+  const q=S.q,g=body,c=B.c;g.quaternion.set(q[0],q[1],q[2],q[3]);V.set(-c[0]*100,-c[1]*100,-c[2]*100).applyQuaternion(g.quaternion);g.position.set(S.p[0]*100+V.x,S.p[1]*100+V.y,S.p[2]*100+V.z);
+  // squash the rubbery parts
+  const most={};B.pts.forEach((p,i)=>{if(p.soft)most[p.part+(p.leg?'l':'')]=Math.max(most[p.part+(p.leg?'l':'')]||0,S.comp[i]/p.soft)});
+  for(const r of g.userData.rows){const u=most[r.i]||0,s=r.g.userData.squash;if(s){s.scale.set(1+u*.18,1-u*.6,1+u*.18);s.position.y=r.i===0?3*u*.6:0}for(const k of r.sides){const l=k.p.userData.leg;if(l)l.rotation.z=(most[r.i+'l']||0)*.62}}}
+function smash(){                                       // the egg broke, so parts fly off
+  const hard=S.peak/LIMIT;goo.visible=true;goo.position.set(S.p[0]*100,.1,S.p[2]*100);let n=0;body.updateMatrixWorld(true);
+  for(const r of body.userData.rows){if(r.g.userData.egg)r.g.userData.egg.visible=false;if(hard>1.35)for(const o of [r.g]){const m=o.matrixWorld.clone();scene.attach(o);const a=n++*2.2+.6;bitsFly.push({o,v:new THREE.Vector3(Math.cos(a)*(16+n*5),34+18*(n%3),Math.sin(a)*(12+n*4)),w:new THREE.Vector3(2.5*Math.sin(a*3),1.5,2.5*Math.cos(a*2)),r:Math.max(1,PARTS[o.userData.t].r*.7)})}}}
+function fall(dt){
+  const lowest=S.p[1]+B.low,sp=Math.abs(S.v[1]),soon=lowest/Math.max(.5,sp);
+  const want=S.hit?(S.since<.09?.09:S.since<.4?.45:1):soon<.12?.16:lowest>8&&S.open>=1?5:lowest>6?1.5:.62;slow+=(want-slow)*Math.min(1,dt*(want<slow?16:4));const was=S.broke;
+  if(!S.done&&!S.broke)advance(S,dt*slow);place();if(S.broke&&!was)smash();if(S.broke||S.done)over+=dt;
+  for(const b of bitsFly){b.v.y-=120*dt;b.o.position.addScaledVector(b.v,dt);if(b.o.position.y<b.r){b.o.position.y=b.r;b.v.y=Math.abs(b.v.y)*.3;b.v.x*=.6;b.v.z*=.6;b.w.multiplyScalar(.5)}b.o.rotation.x+=b.w.x*dt;b.o.rotation.y+=b.w.y*dt;b.o.rotation.z+=b.w.z*dt}
+  canopy.visible=!!B.chute&&S.open>0&&!S.hit;if(B.chute&&S.open>0){const r=rot(S.q,B.chute.p),d=new THREE.Vector3(-S.v[0]*.3,1,-S.v[2]*.3).normalize(),k=.12+.88*S.open;canopy.scale.set(k,.35+.65*S.open,k);canopy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);canopy.position.set((S.p[0]+r[0])*100,(S.p[1]+r[1])*100,(S.p[2]+r[2])*100).addScaledVector(d,24*canopy.scale.y);
+    const p=body.userData.rows[body.userData.rows.length-1].g.children;p.forEach((m,i)=>{if(i===1)m.visible=false})}
+  $('hm').textContent=Math.max(0,lowest).toFixed(1)+' m';$('hs').textContent=S.broke?'Splat!':S.hit?'Touchdown':B.chute&&S.open>0&&S.open<1?'Parachute opening…':sp.toFixed(1)+' meters every second';
+  if(over>(S.broke?1.7:.7)||still)finish()}
+const FAST=[[3.2,'a slow walk'],[5,'a jog'],[7.5,'a bike ride'],[11,'a fast sprint'],[17,'a car in town'],[99,'a car on a big road']];
+function finish(){
+  mode='done';const ok=!S.broke,h=S.hit||{speed:0,tilt:0,soft:false,open:0,turned:0},pc=Math.round(S.peak/LIMIT*100),t=h.tilt,land=t<30?'Feet first':t<65?'Crooked':t<125?'Sideways':'Upside down',chute=D[D.length-1].t==='chute';
+  log.unshift([height,Math.round(B.m*1000),ok?`Safe, ${pc}%`:'Broke']);log.length=Math.min(log.length,4);if(ok){won[height]=1;keep()}heights();
+  const nx=HTS[HTS.findIndex(q=>q[0]===height)+1],soft=D.some(q=>q.t==='bumper'||q.sides?.some(s=>s.t==='leg'||s.t==='ball'));
+  const tip=ok?(pc>75?'That was close! Can you make the hit softer?':nx?`Nice and soft. Now try the ${nx[1].toLowerCase()}!`:'You beat the crane! Now make it lighter and see if it still works.')
+    :chute&&h.open<.9&&height<=5?'The parachute didn’t have time to open. Short drops need soft feet instead.'
+    :t>=65&&info.margin<1?'It flipped, so it missed its soft feet. Put fins up high, or something heavy down low.'
+    :t>=30?'It landed crooked. Add more fins up high to keep it straight.'
+    :!soft?'It landed on hard plastic. Rubbery parts at the bottom make the stop slower.'
+    :h.speed>7||D.some(q=>q.sides?.some(s=>s.t==='leg'))?'It came in too fast. Catch more air with brakes, a dish or a parachute.':'So close! Try springy legs to soak up more of the hit.';
+  $('result').innerHTML=`<h2 style="padding:0">${ok?'Egg safe.':'Egg down.'}</h2><div class="bar ${ok?'':'bad'}"><i style="width:${clamp(pc,4,100)}%"></i></div><p style="margin:0">${ok?`The egg felt ${pc}% of the hit that breaks it.`:'The stop was too hard for the shell.'}</p>
+  <div class="facts"><div><b>${h.speed.toFixed(1)} m/s</b><span>As fast as ${FAST.find(q=>h.speed<q[0])[1]}</span></div><div><b>${Math.round(h.turned*57.3/360*10)/10}</b><span>flips in the air</span></div><div><b>${land}</b><span>how it landed</span></div></div><p class="tip">${tip}</p>
+  <div class="line"><button class="b go" type="button" data-a="build">Keep building</button><button class="b l" type="button" data-a="again">Drop again</button>${ok&&nx?`<button class="b l" type="button" data-a="next">Go higher</button>`:''}</div>
+  ${log.length>1?`<table><caption>Your last drops</caption>${log.map(l=>`<tr><td>${l[0]} m</td><td>${l[1]} grams</td><td>${l[2]}</td></tr>`).join('')}</table>`:''}`;$('result').hidden=false;$('result').scrollTop=0;$('hud').hidden=true}
+function build(){mode='build';S=null;bitsFly.forEach(b=>scene.remove(b.o));bitsFly=[];goo.visible=canopy.visible=false;ruler.clear();$('hud').hidden=$('result').hidden=true;$('info').hidden=$('bottom').hidden=false;$('bar').style.visibility='';dots.visible=table.visible=true;fresh()}
+$('result').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;if(a==='next'){height=HTS[HTS.findIndex(q=>q[0]===height)+1][0];heights();keep()}build();if(a!=='build')drop()};
+
+/* ---------- pictures for the buttons ---------- */
+function shoot(g,w,h,pitch=.25){const s=new THREE.Scene();s.add(g,new THREE.HemisphereLight(0xffffff,0x4a5570,.85));const l=new THREE.DirectionalLight(0xffffff,.8);l.position.set(-40,90,70);s.add(l);const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),R=b.getSize(new THREE.Vector3()).length()/2,k=new THREE.PerspectiveCamera(28,w/h,1,900),d=R/Math.sin(.235)*.92;k.position.set(c.x+Math.sin(.6)*Math.cos(pitch)*d,c.y+Math.sin(pitch)*d,c.z+Math.cos(.6)*Math.cos(pitch)*d);k.lookAt(c);gl.setPixelRatio(1);gl.setSize(w,h,false);gl.render(s,k);return gl.domElement.toDataURL('image/png')}
+$('tray').innerHTML=Object.entries(PARTS).filter(([k])=>k!=='pod').map(([k,p])=>`<button type="button" data-t="${k}"><img alt="" draggable="false" src="${shoot(p.side?sidePart(k,3):stackPart(k),208,132)}">${p.n}</button>`).join('');
+$('igrid').innerHTML=IDEAS.map((m,i)=>`<button type="button" data-m="${i}"><img alt="" src="${shoot(craft(m[2]()),320,320,.12)}"><div>${m[0]}</div><span>${m[1]}</span></button>`).join('');gl.setPixelRatio(Math.min(devicePixelRatio,2));size();
+$('igrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('dideas').close();letGo();sel=null;view.mine=false;change(()=>D=IDEAS[+b.dataset.m][2]())};
+$('ideas').onclick=()=>$('dideas').showModal();$('real').onclick=()=>$('dreal').showModal();document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+
+let last=performance.now(),pop=0;
+function tick(now){
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(mode==='fall')fall(dt);
+  const portrait=W/H<.95,wide=W>=900&&!portrait;
+  if(mode==='build'){
+    const top=body.userData.h+body.position.y;if(!view.mine&&!held){const w=(D.some(q=>q.t==='dish'||q.sides?.some(s=>s.t==='brake'))?24:15);view.dist+=(Math.max(top*2.9,w*2.4/Math.min(1,cam.aspect),44)-view.dist)*Math.min(1,dt*4)}
+    view.y+=(top/2-view.y)*Math.min(1,dt*6);lookY=view.y;rings.forEach(r=>r.visible=false);const c=Math.cos(view.pitch),d=view.dist;cam.position.set(Math.sin(view.yaw)*c*d,view.y+Math.sin(view.pitch)*d,Math.cos(view.yaw)*c*d);cam.lookAt(0,view.y,0);
+    dW.rotation.y=dA.rotation.y=view.yaw;pop+=dt;nodes.forEach(n=>{n.m.visible=n!==held?.spot;n.m.scale.setScalar(still?1:1+.18*Math.sin(pop*4))});
+    const pn=!$('part').hidden;cam.setViewOffset(W,H,pn&&wide?90:0,W<760||portrait?(pn?H*.2:H*.05):H*.075,W,H);
+  }else if(S){rings.forEach(r=>r.visible=true);
+    const y=Math.max(3,S.p[1]*100),fallH=S.open>0&&!S.hit?26:0,x=S.p[0]*100,z=S.p[2]*100;lookY=y+fallH*.6;const k=portrait?1.35/Math.max(.45,W/H)*.8:1,d=(62+fallH*2.6)*k;face=face==null?d:lerp(face,d,Math.min(1,dt*3));
+    cam.position.set(x+Math.sin(view.yaw)*face,Math.max(6,lookY+face*.2),z+Math.cos(view.yaw)*face);cam.lookAt(x,lookY+4,z);const card=mode==='done';cam.setViewOffset(W,H,card&&wide?170:0,card&&!wide?H*.26:0,W,H)}
+  gl.render(scene,cam);requestAnimationFrame(tick)}
+heights();fresh();requestAnimationFrame(tick);
+window.lab={get D(){return D},get S(){return S},get mode(){return mode},IDEAS,set(d){letGo();sel=null;change(()=>D=d)},drop,build,onScreen,spots,make,get B(){return B},get body(){return body},pick(s){sel=s;fresh()},get nodes(){return nodes}};
+}
+}
+</script>
+</body>
+</html>

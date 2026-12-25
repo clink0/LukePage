@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission 2: The squish buddy</title>
+<meta name="description" content="A kid-friendly 3D printing game about bendy TPU filament. Dry the filament, set the print speed and how full the inside is, print a round squishy buddy in 3D, then press it to squish it and let go to make it bounce. Go too fast and the filament folds up and jams. Bright, playful science game.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#0b0d13,#eef1fa);--soft:light-dark(#f1f4fb,#1a1f2e);--muted:light-dark(#4a5170,#aab2cc);--band:#0b0d13;--hot:#ff5a36;--cool:#4cc9f0;--good:#3ddc97}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,40px)}p{margin:0 0 .8em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}section{padding:52px 0}
+button{font:600 16px "Inter Tight",sans-serif;cursor:pointer}:focus-visible{outline:3px solid var(--cool);outline-offset:3px}
+.play{background:var(--band);color:#fff;padding:18px 0 22px}
+.tag{display:inline-block;background:var(--good);color:#0b0d13;border-radius:99px;padding:3px 14px;font-weight:600;font-size:14px;margin-bottom:8px}
+.play h1{font-size:clamp(30px,5.4vw,48px);margin-bottom:.2em}.play .lead{color:#a3abbb;margin:0}
+#scene{position:relative;height:44vh;height:44svh;min-height:290px;margin-top:6px;touch-action:pan-y;cursor:grab}
+#scene canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;top:10px;max-width:min(420px,86%);background:#fff;color:#0b0d13;border-radius:16px;padding:10px 15px;font-weight:600;line-height:1.3;pointer-events:none}
+#status::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot,var(--good));margin-right:8px;vertical-align:-1px}
+#big{position:absolute;right:14px;bottom:10px;font:600 clamp(26px,5vw,44px)/1 "Inter Tight",sans-serif;text-align:right;pointer-events:none}
+#big small{display:block;font:600 15px "Inter Tight",sans-serif;color:#a3abbb;margin-top:4px}
+.panel{padding:14px 20px 0}
+.set{display:grid;grid-template-columns:1fr auto;align-items:end;margin-bottom:6px}
+.set label{font-weight:600}.set output{font:600 22px/1 "Inter Tight",sans-serif}
+.set input{grid-column:1/-1;display:block;width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+.set input::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:var(--track,#3a4256)}
+.set input::-moz-range-track{height:14px;border-radius:99px;background:var(--track,#3a4256)}
+.set input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+.set input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.btns button{min-height:52px;border:0;border-radius:99px;padding:0 26px;font-size:18px;background:var(--good);color:#0b0d13}
+.btns button.b2{background:#222734;color:#fff}
+#report{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+#report li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;background:rgba(255,255,255,.09);border-radius:16px;padding:11px 13px;line-height:1.35}
+#report i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 17px/1 "Inter Tight",sans-serif}
+#report .no i{background:var(--hot);color:#fff}
+#report a{color:#8fe9ff;font-weight:600;display:inline-block;padding:4px 0}
+#report .won{background:var(--good);color:#0b0d13;font-weight:600}#report .won i{background:#fff}
+@media(max-width:600px){.play{padding-top:12px}.play .lead{font-size:16px;line-height:1.4}#scene{height:32svh;min-height:225px}.panel{padding-top:6px}.set{margin-bottom:0}#status{font-size:15px;padding:7px 12px}.btns{margin-top:2px}}
+@media(min-width:760px){body{font-size:19px}#scene{height:52svh}.panel{padding:16px 28px 0}}
+@media(min-width:1000px) and (orientation:landscape){
+.play{display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto 1fr;min-height:100vh;min-height:100svh;padding:22px 0}
+.play .wrap{margin:0;max-width:none}.play #scene{height:auto;min-height:380px;grid-row:2;grid-column:1}
+.panel{grid-column:2;grid-row:1/3;padding:0 26px 0 4px;align-self:center}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+.canvasbox{background:var(--soft);border-radius:24px;overflow:hidden}.canvasbox canvas{display:block;width:100%;height:300px}
+.cap{font-weight:600;font-size:16px;padding:12px 16px 14px;margin:0;max-width:none}.big{font-size:21px;font-weight:600}
+.real{background:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:22px 0 24px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--bg);border-radius:20px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 20px "Inter Tight",sans-serif;margin-bottom:10px}
+.warn{background:var(--hot);color:#1d0600;font-weight:600;border-radius:16px;padding:12px 16px}
+.small{font-size:16px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="play">
+  <div class="wrap"><span class="tag">Mission 2</span><h1>Print a squish buddy</h1><p class="lead">TPU bends like rubber. That makes it fun to play with and tricky to print. Can you get it right?</p></div>
+  <div id="scene"><div id="status" aria-live="polite"></div><div id="big"></div></div>
+  <div class="panel"><div id="sets"></div><div class="btns"><button id="go" type="button">Print it!</button><button id="again" class="b2" type="button" hidden>Change settings</button></div><ul id="report" aria-live="polite"></ul></div>
+</div>
+<section><div class="wrap two">
+  <div><h2>It's like pushing a wet noodle</h2>
+    <p class="big">Push a dry noodle and it goes straight. Push a wet noodle and it folds up!</p>
+    <p class="big">TPU is the wet noodle. Go slow, and it slides down nicely. Go fast, and it folds and jams.</p>
+    <p>Move the speed slider up top and watch the noodle here.</p></div>
+  <div class="canvasbox"><canvas id="noodle" role="img" aria-label="A gear pushing bendy filament that folds when the speed is too high"></canvas><p class="cap" id="noodlecap"></p></div>
+</div></section>
+<section class="real"><div class="wrap">
+  <h2>Now do it for real</h2>
+  <ol class="steps">
+    <li>Dry the TPU first, with an adult. About 70°C for 8 hours in a filament dryer. Check the label too.</li>
+    <li>Put the spool on the holder on the printer. Don't send soft TPU through the AMS lite. It can get stuck.</li>
+    <li>Pick your TPU in Bambu Studio. That sets a slow speed for you. Leave it slow!</li>
+    <li>Pick a small ball or a round animal. Print it with 10% infill. Then print it again with 40%. Squish them both!</li>
+  </ol>
+  <p class="warn">Let the bed cool before you peel it off. TPU grips the plate very hard, so bend the plate and take your time.</p>
+  <p class="small"><b>Infill</b> is the pattern inside a print. Less infill means more air, so it squishes more. You get to choose. There's no wrong answer!</p>
+</div></section>
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const noise=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function say(msg,col){if($('status').textContent!==msg)$('status').textContent=msg;$('status').style.setProperty('--dot',col)}
+/* sets up the 3D view: dragging, resizing and a slow sway */
+function make3d(fovPhone,fovWide,sorry){
+  const box=$('scene');let gl=null;
+  if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+  if(!gl){const n=document.createElement('p');n.style.cssText='padding:110px 20px 0';n.textContent=sorry;box.append(n);return null}
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445577,.8));
+  const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(3,6,6);scene.add(sun);
+  let sway=0,spin=0,drag=false,px=0;
+  box.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});
+  addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+  addEventListener('pointermove',e=>{if(drag){spin-=(e.clientX-px)*.008;px=e.clientX}});
+  const ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?fovPhone:fovWide;cam.updateProjectionMatrix()});
+  ro.observe(box);
+  return {scene,mat,mesh,ro,seen:()=>box.getBoundingClientRect().bottom>0,
+    view(dt,{base=.3,amp=.18,R=9,y=3,look=1,limit=99}){
+      if(!still)sway+=dt;spin=clamp(spin,-limit,limit);
+      const a=spin+base+amp*Math.sin(sway*.35);cam.position.set(Math.sin(a)*R,y,Math.cos(a)*R);cam.lookAt(0,look,0);gl.render(scene,cam)}};
+}
+/* a sharp 2D canvas that follows its box */
+function canvas(id){
+  const el=$(id),o={x:el.getContext('2d'),w:0,h:0,el};
+  o.ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);o.w=el.clientWidth;o.h=el.clientHeight;el.width=o.w*d;el.height=o.h*d;o.x.setTransform(d,0,0,d,0,0)});
+  o.ro.observe(el);return o;
+}
+const disc=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
+const inkColor=()=>getComputedStyle(document.body).color;
+function run(frame){let last=performance.now();const loop=now=>{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;frame(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+function boot(save,start){const h=window.claude?.hot;h?.snapshot?.(save);h?.ready?h.ready(d=>start(d||{})):start(h?.data??{})}
+const ss=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+
+/* ---- shared by the three missions ---- */
+const LESSON=['','Nozzle temperature','Bed temperature','Flow','Speed','Sharp corners','Strings','The cooling fan','Wet filament'];
+// open a lesson: inside Print Lab the home page does it, on its own this page just goes there
+function openLesson(e,n){e.preventDefault();try{if(parent!==window&&parent.openLesson)return parent.openLesson(n)}catch(x){}location.href=`lesson-${n}.html`}
+
+/* the 3D stage: a bed, a nozzle, and a camera you can spin */
+function makeStage(sorry){
+  const box=$('scene');let gl=null;
+  if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+  if(!gl){const n=document.createElement('p');n.style.cssText='padding:90px 20px 0';n.textContent=sorry;box.append(n);return null}
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.localClippingEnabled=true;box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,200);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x3a4256,.85));
+  const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(3,7,5);scene.add(sun);
+  const bed=mesh(new THREE.BoxGeometry(4.6,.2,3.8),mat(0x2a3144,{roughness:.9}),scene,0,-.1);
+  const head=new THREE.Group();scene.add(head);
+  mesh(new THREE.ConeGeometry(.15,.32,24),mat(0xd4a64a,{metalness:.5,roughness:.35}),head,0,.16).rotation.x=Math.PI;
+  mesh(new THREE.BoxGeometry(.5,.28,.44),mat(0xe0563a),head,0,.45);mesh(new THREE.BoxGeometry(.44,.36,.4),mat(0xe8ebf2),head,0,.78);
+  const clip=new THREE.Plane(new THREE.Vector3(0,-1,0),99);
+  const S={box,gl,scene,cam,mat,mesh,bed,head,clip,yaw:0,sway:0,hold:null,grab:null,W:1,H:1};
+  // touch: S.grab(ray) may claim a touch on the printed thing; otherwise dragging spins the view
+  const ray=new THREE.Raycaster();let drag=false,px=0;
+  const aim=e=>{const r=box.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);return ray};
+  box.addEventListener('pointerdown',e=>{if(S.grab&&S.grab(aim(e),true)){S.hold=true;box.style.cursor='grabbing'}else{drag=true;px=e.clientX}});
+  addEventListener('pointermove',e=>{if(S.hold)S.grab(aim(e),false);else if(drag){S.yaw-=(e.clientX-px)*.008;px=e.clientX}});
+  for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{S.hold=null;drag=false;box.style.cursor=''});
+  // a finger that lands on the print should play with it, not scroll the page
+  box.addEventListener('touchmove',e=>{if(S.hold)e.preventDefault()},{passive:false});
+  S.ro=new ResizeObserver(()=>{S.W=box.clientWidth;S.H=box.clientHeight;gl.setSize(S.W,S.H,false);cam.aspect=S.W/S.H;cam.updateProjectionMatrix()});S.ro.observe(box);
+  S.view=(dt,R,y,look,base=.3)=>{if(!still)S.sway+=dt;const a=S.yaw+base+.12*Math.sin(S.sway*.35),k=R*Math.max(1,1.25/cam.aspect);cam.position.set(Math.sin(a)*k,y*k/R,Math.cos(a)*k);cam.lookAt(0,look,0)};
+  S.seen=()=>box.getBoundingClientRect().bottom>0;
+  return S;
+}
+
+/* a round shape printed in layers. f(angle, up 0..1) gives [radius, extra height] */
+function roundShape(H,ROWS,SEGS){
+  const g=new THREE.BufferGeometry(),n=(ROWS+1)*(SEGS+1),pos=new Float32Array(n*3),col=new Float32Array(n*3).fill(1),ix=[];
+  for(let r=0;r<ROWS;r++)for(let s=0;s<SEGS;s++){const a=r*(SEGS+1)+s,b=a+SEGS+1;ix.push(a,b,a+1,b,b+1,a+1)}
+  g.setIndex(ix);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  g.shape=f=>{for(let r=0;r<=ROWS;r++)for(let s=0;s<=SEGS;s++){const a=(s%SEGS)/SEGS*Math.PI*2,u=r/ROWS,[R,dy]=f(a,u,r),i=(r*(SEGS+1)+s)*3;pos[i]=Math.cos(a)*R;pos[i+1]=u*H+dy;pos[i+2]=-Math.sin(a)*R}
+    g.attributes.position.needsUpdate=true;g.computeVertexNormals();
+    const N=g.attributes.normal;for(let r=0;r<=ROWS;r++){const a=r*(SEGS+1),b=a+SEGS,x=N.getX(a)+N.getX(b),y=N.getY(a)+N.getY(b),z=N.getZ(a)+N.getZ(b),l=Math.hypot(x,y,z)||1;for(const i of [a,b])N.setXYZ(i,x/l,y/l,z/l)}
+    g.computeBoundingSphere()};
+  return g;
+}
+
+/* the game: set the sliders, print, look, try again */
+function mission(M){
+  const key='printlab-missions';let val={},phase='ready',p=0;
+  $('sets').innerHTML=M.sets.map(s=>`<div class="set"><label for="${s.id}">${s.name}</label><output id="${s.id}-o" for="${s.id}"></output><input id="${s.id}" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.start}"></div>`).join('');
+  const grade=()=>M.sets.map(s=>{const v=val[s.id],r=M.judge?M.judge(s,val):v<s.good[0]?-1:v>s.good[1]?1:0;return {s,r}});
+  const put=(s,v)=>{v=clamp(Number.isFinite(+v)?+v:s.start,s.min,s.max);val[s.id]=v;$(s.id).value=v;$(s.id+'-o').textContent=v+s.unit};
+  function ready(){phase='ready';p=0;$('report').innerHTML='';$('go').textContent='Print it!';$('again').hidden=true;$('big').innerHTML='';say(M.hello,'var(--cool)');M.reset?.(val)}
+  function finish(){
+    phase='done';p=1;const g=grade(),won=g.every(x=>x.r===0);
+    $('report').innerHTML=(won?`<li class="won"><i>★</i><span>${M.won}</span></li>`:'')+g.map(({s,r})=>`<li class="${r?'no':''}"><i>${r?'!':'✓'}</i><span>${r<0?s.low:r>0?s.high:s.ok}${r&&s.lesson?` <a href="lesson-${s.lesson}.html" data-n="${s.lesson}">Play Lesson ${s.lesson}</a>`:''}</span></li>`).join('');
+    if(won){try{const d=JSON.parse(localStorage.getItem(key)||'[]');if(!d.includes(M.n))localStorage.setItem(key,JSON.stringify([...d,M.n]))}catch(e){}try{parent!==window&&parent.missionDone?.()}catch(e){}}
+    $('go').textContent=M.playName||'Print again';$('again').hidden=!M.playName;M.done(val,won,g);
+  }
+  $('report').addEventListener('click',e=>{const a=e.target.closest('[data-n]');if(a)openLesson(e,+a.dataset.n)});
+  for(const s of M.sets)$(s.id).addEventListener('input',e=>{put(s,e.target.value);if(phase!=='ready')ready();else M.reset?.(val)});
+  $('go').onclick=()=>{
+    if(phase==='ready'){phase='print';p=0;$('go').textContent='Skip to the end';M.start(val);say(M.busy,'#ffb347');if(still)finish()}
+    else if(phase==='print')finish();
+    else if(M.playName)M.play();else ready();
+  };
+  $('again').onclick=ready;
+  boot(()=>({val}),d=>{for(const s of M.sets)put(s,d.val?.[s.id]??s.start);ready();
+    run(dt=>{if(phase==='print'){p+=dt/M.time;if(p>=(M.stopAt?.(val)??1))finish()}M.draw(dt,phase,clamp(p,0,1),val)})});
+}
+const noo=canvas('noodle');
+const S=makeStage('The 3D print can’t run in this browser. You can still set the sliders and see how you did.');
+const H=1.52,ROWS=90,SEGS=72,LAY=30,R0=.8,CY=.72;
+const jam=v=>v.speed>70,wet=v=>clamp(1-v.dry/6.5,0,1),stiff=v=>45+Math.pow(v.fill/60,1.35)*620;
+let geo,ball,ghost,walls=[],buddy,face,shadow,base,mouth;
+const B={y:0,v:0,on:false,press:0,made:1};
+if(S){
+  buddy=new THREE.Group();S.scene.add(buddy);geo=roundShape(H,ROWS,SEGS);
+  ball=S.mesh(geo,S.mat(0xff7ab0,{roughness:.4,side:THREE.DoubleSide,clippingPlanes:[S.clip]}),buddy);
+  base=S.mesh(new THREE.CircleGeometry(.34,40),S.mat(0xe0609a,{side:THREE.DoubleSide}),buddy,0,.01);base.rotation.x=-Math.PI/2;
+  ghost=S.mesh(geo,new THREE.MeshBasicMaterial({color:0xffb3d2,transparent:true,opacity:.14,depthWrite:false}),S.scene);
+  face=new THREE.Group();buddy.add(face);
+  for(const x of [-.24,.24]){const e=S.mesh(new THREE.SphereGeometry(.085,20,16),S.mat(0x0b0d13,{roughness:.2}),face,x,.92,.755);e.scale.z=.5;S.mesh(new THREE.SphereGeometry(.026,10,8),new THREE.MeshBasicMaterial({color:0xffffff}),face,x+.03,.955,.795)}
+  mouth=S.mesh(new THREE.TorusGeometry(.12,.024,10,24,Math.PI),S.mat(0x0b0d13),face,0,.76,.8);mouth.rotation.z=Math.PI;
+  shadow=S.mesh(new THREE.CircleGeometry(.8,40),new THREE.MeshBasicMaterial({color:0x0a0d18,transparent:true,opacity:.4,depthWrite:false}),S.scene,0,.006);shadow.rotation.x=-Math.PI/2;
+}
+function shape(v){const w=wet(v);geo?.shape((a,u,r)=>{const y=u*H,s=Math.sqrt(Math.max(0,R0*R0-(y-CY)*(y-CY))),lay=Math.floor(r/3);
+  return [Math.max(0,s+(r%3===0?-.011:.011)*Math.min(1,s*3)+w*.075*(noise(lay*13+Math.floor(a*6))-.4)*Math.min(1,s*2)),0]})}
+function inside(v){
+  for(const m of walls){buddy.remove(m);m.geometry.dispose()}walls=[];if(!S)return;
+  const n=Math.max(1,Math.round(v.fill/6)),m=S.mat(0xffa9cc,{side:THREE.DoubleSide,clippingPlanes:[S.clip]});
+  for(let i=0;i<n;i++){const d=((i+.5)/n*2-1)*.7,r=Math.sqrt(R0*R0-d*d)-.03;for(const t of [0,1]){const o=S.mesh(new THREE.CircleGeometry(r,36),m,buddy,t?d:0,CY,t?0:d);if(t)o.rotation.y=Math.PI/2;walls.push(o)}}
+}
+let alive=false,failed=false,hops=0;
+if(S)S.grab=(ray,first)=>{if(!alive)return false;if(first&&!ray.intersectObject(ball).length)return false;return true};
+mission({n:2,time:13,hello:'Pick your settings, then print!',busy:'Printing. Look at the pattern inside!',
+  won:'Mission done! You made a perfect squish buddy.',stopAt:v=>jam(v)?.42:1,
+  sets:[
+    {id:'speed',name:'Print speed',unit:' mm/s',min:10,max:200,step:5,start:150,good:[15,70],lesson:4,ok:'Nice and slow. The noodle stayed straight.',low:'That’s super slow. It works, but you’ll wait all day!',high:'Too fast! The bendy filament folded up and jammed.'},
+    {id:'dry',name:'Time in the dryer',unit:' hours',min:0,max:12,step:1,start:0,good:[7,12],lesson:8,ok:'Dry filament. No pops, no bumps.',low:'The TPU was wet. It popped and got bumpy.',high:''},
+    {id:'fill',name:'How full inside',unit:'%',min:5,max:60,step:5,start:15,good:[0,100],ok:'',low:'',high:''}],
+  reset(v){alive=failed=false;B.y=B.v=0;shape({dry:12});inside(v);this.sets[2].ok=v.fill<20?'Lots of air inside. Super squishy!':v.fill<40?'Half squishy, half bouncy.':'Almost solid. That’s one tough buddy!'},
+  start(v){shape(v);inside(v);failed=jam(v)},
+  done(v){failed=jam(v);if(failed){B.made=.42;say('Jam! The noodle folded up.','var(--hot)');return}alive=true;B.y=still?0:1.5;B.v=0;hops=0;say('Press and hold to squish. Let go to bounce!','var(--good)')},
+  draw(dt,phase,p,v){
+    if(S&&S.seen()){
+      const h=p*H,done=phase==='done';S.clip.constant=phase==='print'?h:done&&failed?.42*H:99;
+      buddy.visible=phase!=='ready';ghost.visible=phase!=='done'||failed;face.visible=done&&!failed;for(const w of walls)w.visible=phase==='print'||failed;
+      let sq=0;
+      if(alive){
+        const k=stiff(v),push=S.hold?135:0;
+        for(let i=0;i<8;i++){const s=dt/8,deep=Math.max(0,-B.y);let f=-7-(B.y<.02?push:push*.4);if(deep>0)f+=k*deep*(1+deep*1.2)-B.v*lerp(2.6,1.5,v.fill/60);B.v=Math.min(4.8,B.v+f*s);B.y+=B.v*s;if(B.y<-1){B.y=-1;B.v=Math.max(0,B.v)}}
+        if(still&&!S.hold){B.y=-7/k;B.v=0}
+        sq=clamp(-B.y/H,0,.66);
+        $('big').innerHTML=S.hold?`${Math.round(sq*100)}%<small>squished</small>`:'';
+      }
+      const sy=1-sq,sx=1/Math.sqrt(Math.max(.4,sy));buddy.scale.set(sx,sy,sx);buddy.position.y=Math.max(0,B.y);
+      mouth.scale.set(1+sq*.6,1,1);shadow.visible=buddy.visible;shadow.scale.setScalar(sx*(1-.25*clamp(B.y,0,2)));shadow.material.opacity=.42-.14*clamp(B.y,0,2);
+      const a=p*LAY*Math.PI*2*.45,R=Math.sqrt(Math.max(.01,R0*R0-(h-CY)*(h-CY)));
+      if(phase==='print')S.head.position.set(Math.cos(a)*R,h+.02,-Math.sin(a)*R);else if(done&&failed)S.head.position.set(.4+(still?0:(Math.random()-.5)*.012),.42*H+.03,0);else S.head.position.lerp(new THREE.Vector3(1.8,2.3,-1.2),Math.min(1,dt*3));
+      S.view(dt,6.6,2.7,.95,.18);S.gl.render(S.scene,S.cam);
+    }
+    if(noo.w)drawNoodle(dt,v);
+  }});
+
+function drawNoodle(dt,v){
+  const {x:g,w,h}=noo,over=clamp((v.speed-60)/70,0,1);drawNoodle.o=still?over:(drawNoodle.o??over)+(over-(drawNoodle.o??over))*Math.min(1,dt*4);
+  const o=drawNoodle.o,t=still?1:(drawNoodle.t=(drawNoodle.t||0)+dt*lerp(.25,1.1,v.speed/200)*(1-.92*o)),y=h*.47,gx=w*.24,tx=w*.62;
+  g.fillStyle='#10131b';g.fillRect(0,0,w,h);
+  // tube and nozzle
+  g.fillStyle='#5a7fa8';g.fillRect(tx,y-30,w*.24,60);g.fillStyle='#d4a64a';g.beginPath();g.moveTo(tx+w*.24,y-30);g.lineTo(tx+w*.24+34,y-8);g.lineTo(tx+w*.24+34,y+8);g.lineTo(tx+w*.24,y+30);g.fill();
+  g.fillStyle='#0b0f1e';g.fillRect(tx,y-13,w*.24+10,26);
+  // the noodle
+  const A=Math.min(56,h*.2)*o,pts=[];for(let x=-10;x<=tx+w*.24+20;x+=3){const u=clamp((x-gx)/(tx-gx),0,1);pts.push([x,y+Math.sin(u*Math.PI*(o>.5?5:3))*A*Math.sin(u*Math.PI)])}
+  g.lineCap=g.lineJoin='round';g.lineWidth=20;g.strokeStyle='#ff7ab0';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();
+  g.fillStyle='#d94f8a';for(let k=0;k<14;k++){const i=Math.floor(((k/14+t*.35)%1)*pts.length);const p=pts[i];if(p)disc(g,p[0],p[1],4,'#d94f8a')}
+  // gears
+  for(const s of [-1,1]){g.save();g.translate(gx,y+s*40);g.rotate(-s*t*3);g.fillStyle='#cfd3da';for(let i=0;i<10;i++){g.rotate(Math.PI/5);g.fillRect(-5,-34,10,12)}g.beginPath();g.arc(0,0,27,0,7);g.fill();disc(g,0,0,8,'#3a4256');g.restore()}
+  if(o<.6){g.fillStyle='#ff7ab0';g.fillRect(tx+w*.24+34,y-5,w,10)}
+  g.fillStyle='#fff';g.font='600 18px "Inter Tight",sans-serif';g.textAlign='center';g.fillText('Gears push',gx,28);g.fillText('Nozzle',tx+w*.16,y-48);
+  if(o>.6){g.fillStyle='#ffd43b';g.fillText('It folded!',(gx+tx)/2+14,h-22)}
+  $('noodlecap').textContent=v.speed<=60?'Slow push: the noodle stays straight.':v.speed<=75?'A bit fast. The noodle is starting to bend…':'Too fast! The noodle folds up and jams.';
+}
+}
+</script>
+</body>
+</html>

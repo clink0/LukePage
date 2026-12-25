@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 8: Wet filament</title>
+<meta name="description" content="A kid-friendly 3D printing lesson about wet filament and drying. A 3D hot end is cut in half so you can see water in the filament turn to steam bubbles that pop at the nozzle, while a slider sets how many hours the spool spent in a dryer. Popping popcorn and a look inside the dryer explain why. Bright, playful science explainer, like an interactive museum exhibit.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#0b0d13,#eef1fa);--soft:light-dark(#f1f4fb,#1a1f2e);--muted:light-dark(#4a5170,#aab2cc);--band:#0b0d13;--hot:#ff5a36;--cool:#4cc9f0;--good:#3ddc97}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3{font-family:"Inter Tight",sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,40px)}
+p{margin:0 0 .8em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:28px 0 0}
+.tag{display:inline-block;background:rgba(255,255,255,.12);border-radius:99px;padding:4px 14px;font-weight:600;font-size:14px;margin-bottom:12px}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero p{color:#a3abbb;font-size:18px}
+#scene{position:relative;height:clamp(380px,60vh,560px);margin-top:8px;cursor:grab;touch-action:pan-y}
+#scene canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;top:12px;max-width:min(360px,80%);background:#fff;color:#0b0d13;border-radius:16px;padding:12px 16px;font-weight:600;line-height:1.3}
+#status::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot,var(--good));margin-right:8px;vertical-align:-1px}
+#bump{position:absolute;left:14px;bottom:12px;background:var(--cool);color:#0b0d13;font:600 16px "Inter Tight",sans-serif;border-radius:12px;padding:6px 12px;opacity:0;transition:opacity .15s}
+.hint{position:absolute;right:14px;bottom:16px;color:#a3abbb;font-size:14px}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Lesson 8 of 8</span>
+    <h1>Why is my printer popping?</h1>
+    <p>Filament soaks up water from the air. You can't see it, but it's there. In the hot nozzle, the water turns to steam. Pop! Move the slider to dry the filament and make the popping stop.</p>
+  </div>
+  <div id="scene">
+    <div id="status" aria-live="polite">Soaked! Pop, hiss, bubbles everywhere.</div>
+    <div id="bump">Pop!</div>
+    <div class="hint">Drag to spin</div>
+  </div>
+</header>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+.canvasbox{background:var(--soft);border-radius:24px;overflow:hidden}
+.canvasbox canvas{display:block;width:100%;height:300px}
+.cap{font-weight:600;font-size:16px;padding:12px 16px 14px;margin:0;max-width:none}
+.big{font-size:20px;font-weight:600}
+</style>
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>It works like popcorn</h2>
+      <p class="big">Every popcorn kernel has a tiny bit of water inside. Heat turns the water into steam.</p>
+      <p class="big">Steam needs more than 1,000 times as much room as water. It pushes and pushes until... pop!</p>
+      <p>That's great for popcorn. It's bad for filament! Each pop leaves a hole or a bump in your print.</p>
+    </div>
+    <div class="canvasbox">
+      <canvas id="corn" role="img" aria-label="Popcorn kernels in a pan that pop when they have water inside"></canvas>
+      <p class="cap" id="corncap"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zoom{background:var(--soft)}
+.zoom .canvasbox{background:#10131b;color:#fff}
+</style>
+<section class="zoom">
+  <div class="wrap two">
+    <div class="canvasbox">
+      <canvas id="dry" role="img" aria-label="Water drops leaving a piece of filament inside a warm dryer"></canvas>
+      <p class="cap" id="drycap"></p>
+    </div>
+    <div>
+      <h2>Filament is like a sponge</h2>
+      <p class="big">Leave it out, and water from the air sneaks in. It takes days or weeks.</p>
+      <p>A dryer keeps it warm for hours. The warm water wiggles free and floats away. The filament stays solid, because the dryer is much cooler than the nozzle.</p>
+      <p>Water does one more bad thing. In the hot nozzle, it chops the long spaghetti chains into short bits. Short chains can't hold on well, so the print breaks more easily.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zones{display:grid;gap:14px;margin-top:20px}
+.zone{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;padding:16px 20px;border-radius:20px;color:#0b0d13}
+.zone b{font:600 22px "Inter Tight",sans-serif}
+.zone p{margin:0}
+.z1,.p1{background:#cdeffb}.z2,.p2{background:#c8f5e0}.z3,.p3{background:#ffd5c9}
+@media(max-width:520px){.zone{grid-template-columns:1fr;gap:4px}}
+</style>
+<section>
+  <div class="wrap">
+    <h2>What did you see?</h2>
+    <div class="zones">
+      <div class="zone z3"><b>Soaked</b><p>You hear pops and hisses. Steam puffs out. The line is rough and full of holes, with lots of strings.</p></div>
+      <div class="zone z1"><b>Damp</b><p>Just a few pops. The print looks a little fuzzy.</p></div>
+      <div class="zone z2"><b>Dry</b><p>The nozzle is quiet. The line is smooth and strong.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.try{background:var(--band);color:#fff}
+.try p{color:#a3abbb}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:22px 0 30px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:rgba(255,255,255,.08);border-radius:20px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 20px "Inter Tight",sans-serif;margin-bottom:10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:0 0 18px}
+.facts div{background:rgba(255,255,255,.08);border-radius:20px;padding:18px}
+.facts b{display:block;font:600 26px/1.1 "Inter Tight",sans-serif;color:var(--good);margin-bottom:6px}
+.try .small{font-size:15px;color:#a3abbb}
+</style>
+<style>.try .warn{background:var(--hot);color:#1d0600;font-weight:600;border-radius:16px;padding:12px 16px}</style>
+<section class="try">
+  <div class="wrap">
+    <h2>Try it on your printer</h2>
+    <p>You can weigh the water. Really!</p>
+    <p class="warn">Do the drying with an adult. Use a filament dryer, not a kitchen oven. An oven can get too hot and melt the spool.</p>
+    <ol class="steps">
+      <li>Put your ear near the printer (don't touch it!). Do you hear tiny pops? That's water.</li>
+      <li>Weigh the whole spool on a kitchen scale. Write the number down.</li>
+      <li>Dry it. Use the time and heat below, or the ones on the label.</li>
+      <li>Weigh it again. The grams that are gone were water! It may be just a few. Now print the same thing and compare.</li>
+    </ol>
+    <h3>Good places to start</h3>
+    <div class="facts">
+      <div><b>50°C for 8 hours</b>PLA and color-changing PLA.</div>
+      <div><b>55°C for 8 hours</b>Foamy LW-PLA.</div>
+      <div><b>70°C for 8 hours</b>TPU. It soaks up water fast, so always dry it first.</div>
+    </div>
+    <p class="small">These numbers are a guide. If the label on your spool says something different, trust the label.</p>
+    <p class="small">When you're done, keep the spool in a zip bag with those little "do not eat" packets. They soak up water so your filament doesn't.</p>
+    <p class="small"><b>You finished all 8 lessons!</b> Heat, bed, flow, speed, corners, strings, fan and water. Now you know what each one really does.</p>
+  </div>
+</section>
+
+<style>
+.ctrl{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid light-dark(#dde2f0,#2a3146);padding:10px 0}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.temp{font:600 34px/1 "Inter Tight",sans-serif;min-width:100px;white-space:nowrap}
+.temp small{display:block;font:600 14px "Inter Tight",sans-serif;color:var(--muted);margin-top:4px}
+.ctrl label{font-weight:600;font-size:15px}
+input[type=range]{display:block;width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 22%,var(--good) 42%,var(--hot) 80%)}
+input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 22%,var(--good) 42%,var(--hot) 80%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]:focus-visible{outline:3px solid var(--cool);border-radius:8px}
+.presets{display:flex;gap:8px}
+.presets button{flex:0 1 auto;font:600 15px "Inter Tight",sans-serif;min-height:44px;padding:0 14px;border-radius:99px;border:0;cursor:pointer;color:#0b0d13}
+.presets button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:520px){.crow{gap:10px}.temp{font-size:28px;min-width:80px}.presets{gap:6px}.presets button{padding:0 10px;font-size:14px}}
+/* iPad and laptop */
+@media(min-width:760px){
+body{font-size:19px}.big{font-size:22px}.hero p{font-size:19px;max-width:82ch}
+#scene{height:clamp(340px,calc(100vh - 335px),640px);height:clamp(340px,calc(100svh - 335px),640px)}
+#status{max-width:460px;font-size:19px}.canvasbox canvas{height:360px}
+@media(min-width:1000px){body{padding-bottom:100px}.hero p{max-width:100ch}.crow>div:last-child{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}}
+.presets button{font-size:16px;padding:0 18px;min-height:48px}
+}
+</style>
+<style>
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--hot),var(--cool) 35%,var(--good) 62%)}
+input[type=range]::-moz-range-track{background:linear-gradient(90deg,var(--hot),var(--cool) 35%,var(--good) 62%)}
+</style>
+<link rel="stylesheet" href="theme.css">
+<div class="ctrl">
+  <div class="wrap crow">
+    <div class="temp"><span id="tc">0</span> h<small>in the dryer</small></div>
+    <div>
+      <label for="t">Drying time</label>
+      <input id="t" type="range" min="0" max="12" step="1" value="0">
+      <div class="presets">
+        <button class="p3" data-t="0" type="button">Soaked</button>
+        <button class="p1" data-t="3" type="button">Damp</button>
+        <button class="p2" data-t="8" type="button">Dry</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const noise=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function say(msg,col){if($('status').textContent!==msg)$('status').textContent=msg;$('status').style.setProperty('--dot',col)}
+/* sets up the 3D view: dragging, resizing and a slow sway */
+function make3d(fovPhone,fovWide,sorry){
+  const box=$('scene');let gl=null;
+  if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+  if(!gl){const n=document.createElement('p');n.style.cssText='padding:110px 20px 0';n.textContent=sorry;box.append(n);return null}
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445577,.8));
+  const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(3,6,6);scene.add(sun);
+  let sway=0,spin=0,drag=false,px=0;
+  box.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});
+  addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+  addEventListener('pointermove',e=>{if(drag){spin-=(e.clientX-px)*.008;px=e.clientX}});
+  const ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?fovPhone:fovWide;cam.updateProjectionMatrix()});
+  ro.observe(box);
+  return {scene,mat,mesh,ro,seen:()=>box.getBoundingClientRect().bottom>0,
+    view(dt,{base=.3,amp=.18,R=9,y=3,look=1,limit=99}){
+      if(!still)sway+=dt;spin=clamp(spin,-limit,limit);
+      const a=spin+base+amp*Math.sin(sway*.35);cam.position.set(Math.sin(a)*R,y,Math.cos(a)*R);cam.lookAt(0,look,0);gl.render(scene,cam)}};
+}
+/* a sharp 2D canvas that follows its box */
+function canvas(id){
+  const el=$(id),o={x:el.getContext('2d'),w:0,h:0,el};
+  o.ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);o.w=el.clientWidth;o.h=el.clientHeight;el.width=o.w*d;el.height=o.h*d;o.x.setTransform(d,0,0,d,0,0)});
+  o.ro.observe(el);return o;
+}
+const disc=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
+const inkColor=()=>getComputedStyle(document.body).color;
+function run(frame){let last=performance.now();const loop=now=>{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;frame(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+function boot(save,start){const h=window.claude?.hot;h?.snapshot?.(save);h?.ready?h.ready(d=>start(d||{})):start(h?.data??{})}
+
+let T=0;
+let refill=()=>{};
+const wet=()=>T>=7?0:Math.exp(-T/2.6);    // 1 = soaked, 0 = dry
+
+function set(v){
+  v=Math.round(+v);T=clamp(Number.isFinite(v)?v:0,0,12);
+  $('t').value=T;$('tc').textContent=T;
+  if(T<2)say('Soaked! Pop, hiss, bubbles everywhere.','var(--hot)');
+  else if(T<5)say('Still damp. A few pops and bumps.','#ffb347');
+  else if(T<7)say('Almost dry. Just a tiny pop now and then.','var(--cool)');
+  else say('Dry! Quiet, smooth and strong.','var(--good)');
+  $('corncap').textContent=T<2?'Lots of water inside: pop, pop, pop!':T<7?'Less water inside: only a few pops.':'No water, no pop. Bad popcorn, great filament!';
+  $('drycap').textContent=T===0?'Dryer off. Water is sneaking in.':T<5?'It’s warming up. The water floats out.':T<7?'Almost all the water is gone.':'Dry and ready to print!';
+}
+$('t').addEventListener('input',e=>{set(e.target.value);refill()});
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>{set(b.dataset.t);refill()}));
+
+/* ---------- 3D cut-open hot end ---------- */
+let tick3d=()=>{};
+const v3=make3d(40,36,'The 3D model can’t run in this browser. The popcorn and the dryer below still work.');
+if(v3){
+  const {scene,mat,mesh}=v3;
+  mesh(new THREE.BoxGeometry(9,.2,3),mat(0x2a3144,{roughness:.9}),scene,0,-.1);
+  const stripes=[...Array(9)].map((_,i)=>mesh(new THREE.BoxGeometry(.05,.012,3),mat(0x5d688c),scene,i-4,.006));
+  for(let i=0;i<5;i++)mesh(new THREE.BoxGeometry(1.7,.13,.85),mat(0xcfd3da),scene,0,2.72+i*.27,-.44);
+  mesh(new THREE.BoxGeometry(.95,1.4,.55),mat(0xb4bac6),scene,0,3.2,-.3);
+  mesh(new THREE.BoxGeometry(1.9,1.35,.9),mat(0xe0563a),scene,0,1.75,-.47);
+  mesh(new THREE.CylinderGeometry(.62,.2,.75,32,1,false,Math.PI/2,Math.PI),mat(0xd4a64a,{metalness:.4,roughness:.4}),scene,0,.68,-.01);
+
+  // the cut face: a still picture, with moving water drawn on top
+  const U=160,CW=2*U,CH=4.4*U,Y0=.3,TOP=2.42,X=x=>(x+1)*U,Y=y=>CH-(y-Y0)*U;
+  const half=y=>y>.85?.35:y>.5?lerp(.1,.35,(y-.5)/.35):.1;
+  const make=()=>{const c=document.createElement('canvas');c.width=CW;c.height=CH;return c},back=make(),face=make();
+  {const f=back.getContext('2d');
+   f.fillStyle='#9aa2b3';f.fillRect(X(-.47),Y(3.9),.94*U,1.4*U);f.fillStyle='#b83f26';f.fillRect(X(-.95),Y(2.42),1.9*U,1.35*U);
+   f.fillStyle='#b58631';f.beginPath();f.moveTo(X(-.62),Y(1.07));f.lineTo(X(.62),Y(1.07));f.lineTo(X(.2),Y(Y0));f.lineTo(X(-.2),Y(Y0));f.fill();
+   for(let y=Y0;y<4.7;y+=.02){const w=half(y),k=clamp((TOP+.1-y)/.7,0,1),yy=Y(y)-4;
+     f.fillStyle='#0b0d13';f.fillRect(X(-w)-3,yy,2*w*U+6,4.4);
+     f.fillStyle=`rgb(${[lerp(61,255,k),lerp(220,138,k),lerp(151,60,k)].map(Math.round)})`;f.fillRect(X(-w),yy,2*w*U,4.4)}}
+  const f=face.getContext('2d'),tex=new THREE.CanvasTexture(face);
+  mesh(new THREE.PlaneGeometry(2,4.4),new THREE.MeshBasicMaterial({map:tex,transparent:true}),scene,0,Y0+2.2,.012);
+
+  const drops=[];let feed=0,seed=0,burst=0,show=0;
+  const SPEED=.55;
+  function water(dt){
+    const w=wet();feed+=dt*SPEED;
+    if(feed>.11){feed=0;for(let i=0;i<2;i++){seed++;if(noise(seed)<w)drops.push({x:noise(seed+7)*1.5-.75,y:4.75+noise(seed+3)*.1,r:.55+.45*noise(seed+5)})}}
+    f.clearRect(0,0,CW,CH);f.drawImage(back,0,0);
+    for(let i=drops.length-1;i>=0;i--){
+      const d=drops[i];d.y-=SPEED*dt*Math.min(3,.35/half(d.y));
+      if(d.y<Y0+.03){drops.splice(i,1);burst=2;show=.35;puff();continue}
+      const hot=clamp((TOP-.15-d.y)/.9,0,1),wd=half(d.y),r=Math.min(wd*U*.8,d.r*lerp(5,24,hot*hot)),x=X(d.x*(wd-r/U*.9)),y=Y(d.y);
+      if(hot<=0){f.fillStyle='#1b6fd6';f.beginPath();f.arc(x,y,r,0,7);f.fill()}
+      else{f.fillStyle='rgba(255,255,255,.78)';f.strokeStyle='#fff';f.lineWidth=2.5;f.beginPath();f.arc(x,y,r,0,7);f.fill();f.stroke()}
+    }
+    tex.needsUpdate=true;
+  }
+  // when the slider moves, show the new amount of water right away
+  refill=()=>{drops.length=0;show=burst=0;const w=wet();for(let y=.75;y<4.8;y+=.055){seed++;if(noise(seed)<w)drops.push({x:noise(seed+7)*1.5-.75,y,r:.55+.45*noise(seed+5)})}};
+  const puffs=[...Array(16)].map(()=>{const o=mesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}),scene);o.userData={a:9,vx:0};return o});let np=0;
+  function puff(){const o=puffs[np=(np+1)%16];o.userData={a:0,vx:(Math.random()-.5)*.9,vz:.5+Math.random()*.5};o.position.set(0,.28,.2)}
+
+  const green=new THREE.Color(0x3ddc97),orange=new THREE.Color(0xff8a3c);
+  const piece=new THREE.CylinderGeometry(1,1,1,16,1);piece.rotateZ(Math.PI/2);
+  const STEP=.12,P=44,pieces=[...Array(P)].map((_,i)=>{const o=mesh(piece,mat(0x3ddc97),scene,.05-i*STEP,.13);o.userData.r=1;return o});
+  let next=0,moved=0;
+  tick3d=dt=>{
+    if(!v3.seen())return;
+    if(still)dt=0;
+    water(dt);show-=dt;
+    const go=dt*1.35;moved+=go;pieces.forEach(o=>o.position.x-=go);
+    while(moved>=STEP){moved-=STEP;const o=pieces[next];next=(next+1)%P;o.position.x=.05-moved;o.userData.r=burst>0?(burst===2?.35+.2*Math.random():1.3):1;burst--}
+    for(const o of pieces){const r=o.userData.r;o.scale.set(STEP*1.25,.13*r,.2*r);o.position.y=.13*r;o.material.color.copy(orange).lerp(green,clamp((.05-o.position.x)/1.8,0,1))}
+    stripes.forEach(s=>{s.position.x-=go;if(s.position.x<-4.5)s.position.x+=9});
+    for(const o of puffs){const u=o.userData;u.a+=dt;const k=u.a/1.3;o.visible=k<1;if(k>=1)continue;o.position.x+=u.vx*dt;o.position.z+=u.vz*dt;o.position.y+=dt*(.9-.3*k);o.scale.setScalar(.06+.24*k);o.material.opacity=.7*(1-k)}
+    $('bump').style.opacity=show>0?1:0;
+    v3.view(dt,{base:.3,amp:.12,R:9.4,y:3.6,look:2.35,limit:1.1});
+  };
+  if(still){
+    pieces.forEach((o,i)=>o.userData.r=noise(i)<.35*wet()?.5:1)}
+}
+
+/* ---------- 2D pictures ---------- */
+const co=canvas('corn'),dr=canvas('dry');
+let ct=0;
+function drawCorn(dt){
+  const {x:g,w,h}=co,PER=6,N=13,cx=w/2,pw=Math.min(w*.36,170),py=h-78,k=wet();
+  ct=still?4.6:(ct+dt)%PER;
+  g.clearRect(0,0,w,h);
+  // flames and pan
+  for(let i=-3;i<=3;i++){const x=cx+i*pw*.25,f=22+6*Math.sin(ct*9+i*2);g.fillStyle='#ff8a3c';g.beginPath();g.moveTo(x-11,h-12);g.quadraticCurveTo(x-8,h-26,x,h-14-f);g.quadraticCurveTo(x+8,h-26,x+11,h-12);g.fill();g.fillStyle='#ffd43b';g.beginPath();g.ellipse(x,h-15,5,8,0,0,7);g.fill()}
+  const pop=[];
+  for(let i=0;i<N;i++){
+    const x=cx+(i-(N-1)/2)*pw*1.7/N,t0=1+2.8*noise(i+2),does=noise(i*3+1)<k*1.02,a=ct-t0,rest=py+6-(i%2)*8;
+    if(!does||a<0){const j=!still&&k>0&&does?Math.sin(ct*40+i)*clamp(1-(t0-ct),0,1)*2:0;pop.push(()=>{g.fillStyle='#e8a21c';g.beginPath();g.ellipse(x+j,rest+4,7,9,.3,0,7);g.fill();disc(g,x+j,rest+9,3,'#fff1c4')});continue}
+    const fl=.95,q=Math.min(1,a/fl),y=lerp(rest,rest-12-(i%3)*9,q)-Math.sin(q*Math.PI)*(80+70*noise(i+9)),xx=x+(noise(i+5)-.5)*34*q,s=1+.12*(i%3);
+    pop.push(()=>{for(const [dx,dy,r] of [[-8,2,9],[8,3,9],[0,-7,10],[-3,8,8],[6,-4,8]]){disc(g,xx+dx*s,y+dy*s,r*s+1.5,'#d9cba0')}for(const [dx,dy,r] of [[-8,2,9],[8,3,9],[0,-7,10],[-3,8,8],[6,-4,8]])disc(g,xx+dx*s,y+dy*s,r*s,'#fffaf0');disc(g,xx,y+2,4,'#ffd766');
+      if(a<.25){g.fillStyle=inkColor();g.font='600 18px "Inter Tight",sans-serif';g.textAlign='center';g.fillText('Pop!',clamp(xx,30,w-30),Math.max(20,y-24))}});
+  }
+  pop.forEach(p=>p());
+  g.fillStyle='#3a4256';g.beginPath();g.moveTo(cx-pw-12,py-6);g.lineTo(cx+pw+12,py-6);g.lineTo(cx+pw-8,py+30);g.lineTo(cx-pw+8,py+30);g.closePath();g.globalAlpha=.55;g.fill();g.globalAlpha=1;g.strokeStyle='#3a4256';g.lineWidth=6;g.lineJoin='round';g.beginPath();g.moveTo(cx-pw-12,py-6);g.lineTo(cx-pw+8,py+30);g.lineTo(cx+pw-8,py+30);g.lineTo(cx+pw+12,py-6);g.stroke();
+  g.lineWidth=11;g.lineCap='round';g.beginPath();g.moveTo(cx+pw+12,py);g.lineTo(Math.min(w-10,cx+pw+90),py-12);g.stroke();
+}
+
+let dt0=0,ew=1;
+function drawDry(dt){
+  const {x:g,w,h}=dr,W=Math.min(w-40,440),x0=(w-W)/2,y0=26,H=h-52,on=T>0,ry=y0+H*.5,rh=H*.3;
+  dt0+=still?0:dt;ew+=(wet()-ew)*Math.min(1,still?1:dt*3);
+  g.fillStyle='#10131b';g.fillRect(0,0,w,h);
+  g.fillStyle=on?'#4a2a2c':'#232c4a';g.strokeStyle=on?'#ff8a3c':'#5d688c';g.lineWidth=5;g.fillRect(x0,y0,W,H);g.strokeRect(x0,y0,W,H);
+  if(on){g.strokeStyle='#ff8a3c';g.lineWidth=5;g.lineCap='round';for(let i=0;i<5;i++){const x=x0+W*(i+.7)/5.4;g.globalAlpha=.8;g.beginPath();for(let j=0;j<=8;j++){const yy=y0+H-10-j*4,xx=x+Math.sin(j*.9+dt0*3)*5;j?g.lineTo(xx,yy):g.moveTo(xx,yy)}g.stroke()}g.globalAlpha=1}
+  // filament
+  const fx=x0+22,fw=W-44;g.fillStyle='#3ddc97';g.fillRect(fx,ry-rh/2,fw,rh);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(fx,ry-rh/2+7,fw,8);
+  for(let i=0;i<36;i++){if((i+.5)/36>ew)continue;const x=fx+14+(fw-28)*noise(i+1),y=ry+(rh-26)*(noise(i+50)-.5)+4,j=on?3:1.2;disc(g,x+Math.sin(dt0*4+i)*j,y+Math.cos(dt0*5+i*2)*j,5.5,'#1b6fd6')}
+  // water sneaking in, or floating out
+  if(!still)for(let i=0;i<7;i++){if(on&&(i+.5)/7>ew*1.6)continue;const p=(dt0*(on?.45:.22)+noise(i+80))%1,x=fx+20+(fw-40)*noise(i+90),a=y0+12,b=ry-rh/2;g.globalAlpha=Math.sin(p*Math.PI);disc(g,x,on?lerp(b,a,p):lerp(a,b,p),5,'#6db7ff')}g.globalAlpha=1;
+  g.font='600 18px "Inter Tight",sans-serif';g.textAlign='left';g.fillStyle='#fff';g.fillText(on?`Dryer on: ${T} hour${T===1?'':'s'}`:'Dryer off',x0+14,y0+26);
+}
+
+boot(()=>({T}),d=>{set(d.T??0);refill();run(dt=>{tick3d(dt);if(co.w)drawCorn(dt);if(dr.w)drawDry(dt)})});
+}
+</script>
+</body>
+</html>

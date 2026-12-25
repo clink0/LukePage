@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission 1: The magic cup</title>
+<meta name="description" content="A kid-friendly 3D printing game about color-changing PLA. Set the nozzle, bed and fan, print a pencil cup in 3D, then rub it with a finger to warm it and watch the color change spread and fade. Too much nozzle heat spoils the color. Bright, playful science game.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#0b0d13,#eef1fa);--soft:light-dark(#f1f4fb,#1a1f2e);--muted:light-dark(#4a5170,#aab2cc);--band:#0b0d13;--hot:#ff5a36;--cool:#4cc9f0;--good:#3ddc97}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,40px)}p{margin:0 0 .8em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}section{padding:52px 0}
+button{font:600 16px "Inter Tight",sans-serif;cursor:pointer}:focus-visible{outline:3px solid var(--cool);outline-offset:3px}
+.play{background:var(--band);color:#fff;padding:18px 0 22px}
+.tag{display:inline-block;background:var(--good);color:#0b0d13;border-radius:99px;padding:3px 14px;font-weight:600;font-size:14px;margin-bottom:8px}
+.play h1{font-size:clamp(30px,5.4vw,48px);margin-bottom:.2em}.play .lead{color:#a3abbb;margin:0}
+#scene{position:relative;height:44vh;height:44svh;min-height:290px;margin-top:6px;touch-action:pan-y;cursor:grab}
+#scene canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;top:10px;max-width:min(420px,86%);background:#fff;color:#0b0d13;border-radius:16px;padding:10px 15px;font-weight:600;line-height:1.3;pointer-events:none}
+#status::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot,var(--good));margin-right:8px;vertical-align:-1px}
+#big{position:absolute;right:14px;bottom:10px;font:600 clamp(26px,5vw,44px)/1 "Inter Tight",sans-serif;text-align:right;pointer-events:none}
+#big small{display:block;font:600 15px "Inter Tight",sans-serif;color:#a3abbb;margin-top:4px}
+.panel{padding:14px 20px 0}
+.set{display:grid;grid-template-columns:1fr auto;align-items:end;margin-bottom:6px}
+.set label{font-weight:600}.set output{font:600 22px/1 "Inter Tight",sans-serif}
+.set input{grid-column:1/-1;display:block;width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+.set input::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:var(--track,#3a4256)}
+.set input::-moz-range-track{height:14px;border-radius:99px;background:var(--track,#3a4256)}
+.set input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+.set input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.btns button{min-height:52px;border:0;border-radius:99px;padding:0 26px;font-size:18px;background:var(--good);color:#0b0d13}
+.btns button.b2{background:#222734;color:#fff}
+#report{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+#report li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;background:rgba(255,255,255,.09);border-radius:16px;padding:11px 13px;line-height:1.35}
+#report i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 17px/1 "Inter Tight",sans-serif}
+#report .no i{background:var(--hot);color:#fff}
+#report a{color:#8fe9ff;font-weight:600;display:inline-block;padding:4px 0}
+#report .won{background:var(--good);color:#0b0d13;font-weight:600}#report .won i{background:#fff}
+@media(max-width:600px){.play{padding-top:12px}.play .lead{font-size:16px;line-height:1.4}#scene{height:32svh;min-height:225px}.panel{padding-top:6px}.set{margin-bottom:0}#status{font-size:15px;padding:7px 12px}.btns{margin-top:2px}}
+@media(min-width:760px){body{font-size:19px}#scene{height:52svh}.panel{padding:16px 28px 0}}
+@media(min-width:1000px) and (orientation:landscape){
+.play{display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto 1fr;min-height:100vh;min-height:100svh;padding:22px 0}
+.play .wrap{margin:0;max-width:none}.play #scene{height:auto;min-height:380px;grid-row:2;grid-column:1}
+.panel{grid-column:2;grid-row:1/3;padding:0 26px 0 4px;align-self:center}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+.canvasbox{background:var(--soft);border-radius:24px;overflow:hidden}.canvasbox canvas{display:block;width:100%;height:300px}
+.cap{font-weight:600;font-size:16px;padding:12px 16px 14px;margin:0;max-width:none}.big{font-size:21px;font-weight:600}
+.real{background:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:22px 0 24px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--bg);border-radius:20px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 20px "Inter Tight",sans-serif;margin-bottom:10px}
+.warn{background:var(--hot);color:#1d0600;font-weight:600;border-radius:16px;padding:12px 16px}
+.small{font-size:16px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="play">
+  <div class="wrap"><span class="tag">Mission 1</span><h1>Print a magic cup</h1><p class="lead">This plastic changes color when it gets warm. Pick your settings, print a pencil cup, then rub it!</p></div>
+  <div id="scene"><div id="status" aria-live="polite"></div><div id="big"></div></div>
+  <div class="panel"><div id="sets"></div><div class="btns"><button id="go" type="button">Print it!</button><button id="again" class="b2" type="button" hidden>Change settings</button></div><ul id="report" aria-live="polite"></ul></div>
+</div>
+<section><div class="wrap two">
+  <div><h2>It's full of tiny color balls</h2>
+    <p class="big">The plastic is mixed with balls too small to see. Each one holds a special color.</p>
+    <p class="big">Warm them up and the color hides. Cool them down and it comes back. It's like a flower that opens in the sun and closes at night.</p>
+    <p>But the balls have thin shells. If the nozzle is too hot, they break. Then the magic is gone for good.</p></div>
+  <div class="canvasbox"><canvas id="pods" role="img" aria-label="Tiny color balls that change when warm and break when the nozzle is too hot"></canvas><p class="cap" id="podcap"></p></div>
+</div></section>
+<section class="real"><div class="wrap">
+  <h2>Now do it for real</h2>
+  <ol class="steps">
+    <li>Load the color-changing PLA. Read the label. Use its nozzle heat, and start near the low end.</li>
+    <li>In Bambu Studio, find a pencil cup you like. Turn on <b>Spiral vase</b> if it's a simple cup. Thin walls warm up faster.</li>
+    <li>Set the bed near 55°C and let the fan blow hard, just like you did here.</li>
+    <li>Let it cool all the way. Then wrap your hands around it. What color hides in there?</li>
+  </ol>
+  <p class="warn">Use it for pencils, not for food or drinks. And don't leave it in a hot car. It can melt out of shape.</p>
+  <p class="small">Try this: put one cup in the fridge and hold another one. Which one changes back first? Bright sun can slowly wear out the color, so keep your cup away from the window.</p>
+</div></section>
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const noise=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function say(msg,col){if($('status').textContent!==msg)$('status').textContent=msg;$('status').style.setProperty('--dot',col)}
+/* sets up the 3D view: dragging, resizing and a slow sway */
+function make3d(fovPhone,fovWide,sorry){
+  const box=$('scene');let gl=null;
+  if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+  if(!gl){const n=document.createElement('p');n.style.cssText='padding:110px 20px 0';n.textContent=sorry;box.append(n);return null}
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445577,.8));
+  const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(3,6,6);scene.add(sun);
+  let sway=0,spin=0,drag=false,px=0;
+  box.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});
+  addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+  addEventListener('pointermove',e=>{if(drag){spin-=(e.clientX-px)*.008;px=e.clientX}});
+  const ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?fovPhone:fovWide;cam.updateProjectionMatrix()});
+  ro.observe(box);
+  return {scene,mat,mesh,ro,seen:()=>box.getBoundingClientRect().bottom>0,
+    view(dt,{base=.3,amp=.18,R=9,y=3,look=1,limit=99}){
+      if(!still)sway+=dt;spin=clamp(spin,-limit,limit);
+      const a=spin+base+amp*Math.sin(sway*.35);cam.position.set(Math.sin(a)*R,y,Math.cos(a)*R);cam.lookAt(0,look,0);gl.render(scene,cam)}};
+}
+/* a sharp 2D canvas that follows its box */
+function canvas(id){
+  const el=$(id),o={x:el.getContext('2d'),w:0,h:0,el};
+  o.ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);o.w=el.clientWidth;o.h=el.clientHeight;el.width=o.w*d;el.height=o.h*d;o.x.setTransform(d,0,0,d,0,0)});
+  o.ro.observe(el);return o;
+}
+const disc=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
+const inkColor=()=>getComputedStyle(document.body).color;
+function run(frame){let last=performance.now();const loop=now=>{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;frame(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+function boot(save,start){const h=window.claude?.hot;h?.snapshot?.(save);h?.ready?h.ready(d=>start(d||{})):start(h?.data??{})}
+const ss=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+
+/* ---- shared by the three missions ---- */
+const LESSON=['','Nozzle temperature','Bed temperature','Flow','Speed','Sharp corners','Strings','The cooling fan','Wet filament'];
+// open a lesson: inside Print Lab the home page does it, on its own this page just goes there
+function openLesson(e,n){e.preventDefault();try{if(parent!==window&&parent.openLesson)return parent.openLesson(n)}catch(x){}location.href=`lesson-${n}.html`}
+
+/* the 3D stage: a bed, a nozzle, and a camera you can spin */
+function makeStage(sorry){
+  const box=$('scene');let gl=null;
+  if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+  if(!gl){const n=document.createElement('p');n.style.cssText='padding:90px 20px 0';n.textContent=sorry;box.append(n);return null}
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.localClippingEnabled=true;box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,200);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x3a4256,.85));
+  const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(3,7,5);scene.add(sun);
+  const bed=mesh(new THREE.BoxGeometry(4.6,.2,3.8),mat(0x2a3144,{roughness:.9}),scene,0,-.1);
+  const head=new THREE.Group();scene.add(head);
+  mesh(new THREE.ConeGeometry(.15,.32,24),mat(0xd4a64a,{metalness:.5,roughness:.35}),head,0,.16).rotation.x=Math.PI;
+  mesh(new THREE.BoxGeometry(.5,.28,.44),mat(0xe0563a),head,0,.45);mesh(new THREE.BoxGeometry(.44,.36,.4),mat(0xe8ebf2),head,0,.78);
+  const clip=new THREE.Plane(new THREE.Vector3(0,-1,0),99);
+  const S={box,gl,scene,cam,mat,mesh,bed,head,clip,yaw:0,sway:0,hold:null,grab:null,W:1,H:1};
+  // touch: S.grab(ray) may claim a touch on the printed thing; otherwise dragging spins the view
+  const ray=new THREE.Raycaster();let drag=false,px=0;
+  const aim=e=>{const r=box.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);return ray};
+  box.addEventListener('pointerdown',e=>{if(S.grab&&S.grab(aim(e),true)){S.hold=true;box.style.cursor='grabbing'}else{drag=true;px=e.clientX}});
+  addEventListener('pointermove',e=>{if(S.hold)S.grab(aim(e),false);else if(drag){S.yaw-=(e.clientX-px)*.008;px=e.clientX}});
+  for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{S.hold=null;drag=false;box.style.cursor=''});
+  // a finger that lands on the print should play with it, not scroll the page
+  box.addEventListener('touchmove',e=>{if(S.hold)e.preventDefault()},{passive:false});
+  S.ro=new ResizeObserver(()=>{S.W=box.clientWidth;S.H=box.clientHeight;gl.setSize(S.W,S.H,false);cam.aspect=S.W/S.H;cam.updateProjectionMatrix()});S.ro.observe(box);
+  S.view=(dt,R,y,look,base=.3)=>{if(!still)S.sway+=dt;const a=S.yaw+base+.12*Math.sin(S.sway*.35),k=R*Math.max(1,1.25/cam.aspect);cam.position.set(Math.sin(a)*k,y*k/R,Math.cos(a)*k);cam.lookAt(0,look,0)};
+  S.seen=()=>box.getBoundingClientRect().bottom>0;
+  return S;
+}
+
+/* a round shape printed in layers. f(angle, up 0..1) gives [radius, extra height] */
+function roundShape(H,ROWS,SEGS){
+  const g=new THREE.BufferGeometry(),n=(ROWS+1)*(SEGS+1),pos=new Float32Array(n*3),col=new Float32Array(n*3).fill(1),ix=[];
+  for(let r=0;r<ROWS;r++)for(let s=0;s<SEGS;s++){const a=r*(SEGS+1)+s,b=a+SEGS+1;ix.push(a,b,a+1,b,b+1,a+1)}
+  g.setIndex(ix);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  g.shape=f=>{for(let r=0;r<=ROWS;r++)for(let s=0;s<=SEGS;s++){const a=(s%SEGS)/SEGS*Math.PI*2,u=r/ROWS,[R,dy]=f(a,u,r),i=(r*(SEGS+1)+s)*3;pos[i]=Math.cos(a)*R;pos[i+1]=u*H+dy;pos[i+2]=-Math.sin(a)*R}
+    g.attributes.position.needsUpdate=true;g.computeVertexNormals();
+    const N=g.attributes.normal;for(let r=0;r<=ROWS;r++){const a=r*(SEGS+1),b=a+SEGS,x=N.getX(a)+N.getX(b),y=N.getY(a)+N.getY(b),z=N.getZ(a)+N.getZ(b),l=Math.hypot(x,y,z)||1;for(const i of [a,b])N.setXYZ(i,x/l,y/l,z/l)}
+    g.computeBoundingSphere()};
+  return g;
+}
+
+/* the game: set the sliders, print, look, try again */
+function mission(M){
+  const key='printlab-missions';let val={},phase='ready',p=0;
+  $('sets').innerHTML=M.sets.map(s=>`<div class="set"><label for="${s.id}">${s.name}</label><output id="${s.id}-o" for="${s.id}"></output><input id="${s.id}" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.start}"></div>`).join('');
+  const grade=()=>M.sets.map(s=>{const v=val[s.id],r=M.judge?M.judge(s,val):v<s.good[0]?-1:v>s.good[1]?1:0;return {s,r}});
+  const put=(s,v)=>{v=clamp(Number.isFinite(+v)?+v:s.start,s.min,s.max);val[s.id]=v;$(s.id).value=v;$(s.id+'-o').textContent=v+s.unit};
+  function ready(){phase='ready';p=0;$('report').innerHTML='';$('go').textContent='Print it!';$('again').hidden=true;$('big').innerHTML='';say(M.hello,'var(--cool)');M.reset?.(val)}
+  function finish(){
+    phase='done';p=1;const g=grade(),won=g.every(x=>x.r===0);
+    $('report').innerHTML=(won?`<li class="won"><i>★</i><span>${M.won}</span></li>`:'')+g.map(({s,r})=>`<li class="${r?'no':''}"><i>${r?'!':'✓'}</i><span>${r<0?s.low:r>0?s.high:s.ok}${r&&s.lesson?` <a href="lesson-${s.lesson}.html" data-n="${s.lesson}">Play Lesson ${s.lesson}</a>`:''}</span></li>`).join('');
+    if(won){try{const d=JSON.parse(localStorage.getItem(key)||'[]');if(!d.includes(M.n))localStorage.setItem(key,JSON.stringify([...d,M.n]))}catch(e){}try{parent!==window&&parent.missionDone?.()}catch(e){}}
+    $('go').textContent=M.playName||'Print again';$('again').hidden=!M.playName;M.done(val,won,g);
+  }
+  $('report').addEventListener('click',e=>{const a=e.target.closest('[data-n]');if(a)openLesson(e,+a.dataset.n)});
+  for(const s of M.sets)$(s.id).addEventListener('input',e=>{put(s,e.target.value);if(phase!=='ready')ready();else M.reset?.(val)});
+  $('go').onclick=()=>{
+    if(phase==='ready'){phase='print';p=0;$('go').textContent='Skip to the end';M.start(val);say(M.busy,'#ffb347');if(still)finish()}
+    else if(phase==='print')finish();
+    else if(M.playName)M.play();else ready();
+  };
+  $('again').onclick=ready;
+  boot(()=>({val}),d=>{for(const s of M.sets)put(s,d.val?.[s.id]??s.start);ready();
+    run(dt=>{if(phase==='print'){p+=dt/M.time;if(p>=(M.stopAt?.(val)??1))finish()}M.draw(dt,phase,clamp(p,0,1),val)})});
+}
+const pods=canvas('pods');
+const S=makeStage('The 3D print can’t run in this browser. You can still set the sliders and see how you did.');
+const H=1.7,ROWS=102,SEGS=96,LAY=34;
+const COLD=[92,66,222],WARM=[255,126,92],DULL=[128,118,138];
+let geo,cup,ghost,floor,heat,next,magic=1,T=0,lastNoz=0;
+const spoil=v=>clamp((v.noz-222)/16,0,1);
+if(S){
+  geo=roundShape(H,ROWS,SEGS);heat=new Float32Array((ROWS+1)*SEGS);next=new Float32Array(heat.length);
+  cup=S.mesh(geo,S.mat(0xffffff,{vertexColors:true,side:THREE.DoubleSide,clippingPlanes:[S.clip],roughness:.45}),S.scene);
+  floor=S.mesh(new THREE.CylinderGeometry(.68,.68,.05,48),S.mat(0x5c42de),S.scene,0,.03);
+  ghost=S.mesh(geo,new THREE.MeshBasicMaterial({color:0x9fb0ff,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}),S.scene);
+}
+function shape(v){
+  const curl=clamp((44-v.bed)/24,0,1),melt=clamp((v.bed-66)/6,0,1),sag=clamp((55-v.fan)/55,0,1),thin=clamp((196-v.noz)/12,0,1);
+  geo?.shape((a,u,r)=>{
+    const lay=Math.floor(r/3),side=r%3===0?-.012:.012;
+    let R=.72+.13*u*u+.035*Math.cos(a*8+u*3.2)*Math.min(1,u*4)+side;
+    R+=sag*(.10*Math.sin(u*9+a*2)*u+.05*(noise(lay)-.5));
+    R-=thin*(noise(lay+7)<.45?.09:0);
+    R+=melt*Math.max(0,1-u*9)*.16;
+    return [R,curl*.34*Math.pow(Math.max(0,Math.cos(a)),2)*(1-u)-sag*.1*u*(1+Math.sin(a))];
+  });
+}
+function paint(phase,h){
+  const c=geo.attributes.color,m=magic;
+  for(let r=0;r<=ROWS;r++){const y=r/ROWS*H;
+    for(let s=0;s<=SEGS;s++){let k=heat[r*SEGS+s%SEGS];if(phase==='print')k=clamp(1-(h-y)/.4,0,1);k=clamp((k-.25)/.4,0,1);
+      const i=r*(SEGS+1)+s,o=[0,1,2].map(j=>lerp(lerp(COLD[j],DULL[j],(1-m)*.85),lerp(WARM[j],DULL[j],1-m),k)/255);c.setXYZ(i,o[0],o[1],o[2])}}
+  c.needsUpdate=true;
+}
+function spread(dt){
+  const a=Math.min(.24,dt*7),cool=Math.exp(-dt*.16);
+  for(let r=0;r<=ROWS;r++)for(let s=0;s<SEGS;s++){const i=r*SEGS+s,v=heat[i],up=heat[Math.min(ROWS,r+1)*SEGS+s],dn=heat[Math.max(0,r-1)*SEGS+s],l=heat[r*SEGS+(s+1)%SEGS],q=heat[r*SEGS+(s+SEGS-1)%SEGS];next[i]=(v+a*(up+dn+l+q-4*v))*cool}
+  [heat,next]=[next,heat];
+}
+let rubbed=false,spot=null;
+if(S)S.grab=ray=>{
+  if(!game.done)return false;const h=ray.intersectObject(cup)[0];if(!h){spot=null;return false}
+  spot={r:h.point.y/H*ROWS,a:(Math.atan2(-h.point.z,h.point.x)/(Math.PI*2)+1)%1*SEGS};rubbed=true;return true;
+};
+const game={done:false};
+mission({n:1,time:13,hello:'Pick your settings, then print!',busy:'Printing. Fresh plastic is hot, so it shows its warm color!',
+  won:'Mission done! The color is bright and the cup is perfect.',
+  sets:[
+    {id:'noz',name:'Nozzle heat',unit:'°C',min:185,max:250,step:1,start:235,good:[198,222],lesson:1,ok:'The nozzle heat was just right. The magic is safe.',low:'The nozzle was too cold. Some layers came out thin.',high:'The nozzle was too hot! It broke the tiny color balls, so the color can’t change much.'},
+    {id:'bed',name:'Bed heat',unit:'°C',min:20,max:75,step:1,start:30,good:[44,66],lesson:2,ok:'The bottom stayed flat.',low:'The bed was too cold. One edge curled up.',high:'The bed was too hot. The bottom squished out.'},
+    {id:'fan',name:'Fan',unit:'%',min:0,max:100,step:5,start:20,good:[55,100],lesson:7,ok:'The fan kept the walls neat.',low:'Not enough wind. The walls sagged.',high:''}],
+  reset(v){game.done=false;lastNoz=v.noz;shape({noz:210,bed:55,fan:100});if(heat)heat.fill(0)},
+  start(v){lastNoz=v.noz;magic=1-spoil(v);shape(v)},
+  done(v,won){game.done=true;rubbed=false;magic=1-spoil(v);say(magic<.5?'Rub it with your finger. Hmm, not much magic…':'Rub it with your finger!',magic<.5?'var(--hot)':'var(--good)')},
+  draw(dt,phase,p,v){
+    if(S&&S.seen()){
+      T+=dt;const h=p*H;S.clip.constant=phase==='print'?h:99;
+      cup.visible=phase!=='ready';ghost.visible=phase!=='done';floor.visible=cup.visible;floor.material.color.setRGB(...COLD.map((c,i)=>lerp(c,DULL[i],1-magic)/255));
+      if(phase==='done'){
+        if(S.hold&&spot){for(let r=-9;r<=9;r++)for(let s=-9;s<=9;s++){const R=Math.round(spot.r+r),i=(Math.round(spot.a+s)+SEGS*2)%SEGS,d=(r*r+s*s)/36;if(R>=0&&R<=ROWS&&d<2.3)heat[R*SEGS+i]=Math.min(1.25,heat[R*SEGS+i]+dt*3.4*Math.exp(-d))}}
+        spread(dt);
+      }
+      if(phase!=='ready')paint(phase,h);
+      const a=p*LAY*Math.PI*2*.42,R=.72+.13*p*p;
+      if(phase==='print')S.head.position.set(Math.cos(a)*R,h+.02,-Math.sin(a)*R);else S.head.position.lerp(new THREE.Vector3(1.75,2.25,-1.1),Math.min(1,dt*3));
+      S.view(dt,6.6,3.1,.92);S.gl.render(S.scene,S.cam);
+    }
+    if(pods.w)drawPods(dt,v);
+  }});
+
+function drawPods(dt,v){
+  const {x:g,w,h}=pods,m=1-spoil(v),t=still?2.6:(drawPods.t=(drawPods.t||0)+dt),warm=ss(.35,.65,.5-.5*Math.cos(t*.8)),cols=Math.max(5,Math.floor(w/62)),rows=4;
+  g.fillStyle='#10131b';g.fillRect(0,0,w,h);const G=g.createLinearGradient(0,h,0,0);G.addColorStop(0,`rgba(255,110,60,${.55*warm})`);G.addColorStop(1,'rgba(255,110,60,0)');g.fillStyle=G;g.fillRect(0,0,w,h);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=r*cols+c,x=(c+.5+(r%2?.25:-.25))*w/cols,y=(r+.6)*(h-10)/rows,broke=noise(i+3)>m-.001&&m<1,R=20;
+    const col=broke?DULL:COLD.map((k,j)=>Math.round(lerp(k,WARM[j],warm)));
+    if(broke){g.strokeStyle='#8c97bd';g.lineWidth=4;g.beginPath();g.arc(x,y,R,.5,2.6);g.stroke();g.beginPath();g.arc(x+4,y-5,R,3.5,5.6);g.stroke();for(let k=0;k<4;k++)disc(g,x+(noise(i*4+k)-.5)*48,y+(noise(i*4+k+50)-.5)*44,4,'#807689')}
+    else{disc(g,x,y,R,`rgb(${col})`);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=3;g.beginPath();g.arc(x,y,R,0,7);g.stroke();disc(g,x-7,y-7,4,'rgba(255,255,255,.6)')}}
+  g.fillStyle='#10131b';g.fillRect(0,0,112,38);g.fillStyle='#fff';g.font='600 18px "Inter Tight",sans-serif';g.textAlign='left';g.fillText(warm>.5?'Warm hand':'Cool air',14,26);
+  $('podcap').textContent=m>.95?'At this nozzle heat, every ball is safe.':m>.4?'Getting too hot! Some balls are breaking.':'Way too hot. Most of the balls broke.';
+}
+}
+</script>
+</body>
+</html>

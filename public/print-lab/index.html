@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print Lab</title>
+<meta name="description" content="Home page for a kid-friendly 3D printing course. A 3D robot printer with a face wakes up on a dark stage, shows how it moves, then comes apart as you scroll. Tap a part to expand it and jump to one of eight interactive lessons on heat, bed, flow, speed, corners, strings, fan and drying. Looks like a sleek product launch keynote.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:dark;--ink:#f4f6fa;--dim:#a3abbb;--mint:#3ddc97}
+*{box-sizing:border-box;min-width:0}
+html{background:#050608}
+body{margin:0;background:#050608;color:var(--ink);font:18px/1.5 "Inter Tight",-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+h1,h2{font-weight:600;letter-spacing:-.035em;line-height:1.02;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0;z-index:0;touch-action:pan-y;cursor:grab;background:radial-gradient(75% 62% at var(--gx,50%) 56%,#56617c 0,#2a3144 34%,#10131b 68%,#050608 100%)}
+#stage canvas{display:block;width:100%;height:100%}
+.slide{position:relative;z-index:1;height:100vh;height:100svh;pointer-events:none;padding:clamp(56px,9vh,100px) 24px 0;text-align:center}
+.slide h1,.slide h2{font-size:clamp(44px,8.2vw,104px)}
+.slide p{color:var(--dim);font-size:clamp(19px,2.3vw,27px);line-height:1.35;margin:16px auto 0;max-width:32ch;font-weight:500;text-wrap:balance}
+#wait{position:fixed;z-index:2;left:0;right:0;bottom:84px;text-align:center;color:var(--dim);font-weight:500;pointer-events:none}
+.hot{background:linear-gradient(rgba(5,6,8,.72),transparent 26%,transparent 56%,rgba(5,6,8,.94) 82%)}
+@media(min-width:900px) and (orientation:landscape){
+#stage{--gx:68%}
+main .slide{text-align:left;padding:0 0 0 clamp(28px,5vw,88px);display:flex;flex-direction:column;justify-content:center}
+main .slide>*{max-width:42vw}main .slide h1,main .slide h2{font-size:clamp(48px,6.4vw,104px)}main .slide p{margin-left:0;margin-right:0}
+.moves{flex-direction:column;justify-content:flex-start;gap:2px}
+.hot{background:linear-gradient(90deg,rgba(5,6,8,.9),rgba(5,6,8,.55) 34%,transparent 52%)}
+.down{left:clamp(28px,5vw,88px);right:auto;text-align:center}
+}
+.down{position:absolute;left:0;right:0;bottom:26px;color:var(--dim);font-size:16px;font-weight:500}
+.down::after{content:"";display:block;width:12px;height:12px;margin:8px auto 0;border:solid var(--mint);border-width:0 3px 3px 0;transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(7px) rotate(45deg)}}
+.moves{list-style:none;margin:20px 0 0;padding:0;display:flex;justify-content:center;flex-wrap:wrap;gap:4px clamp(18px,4vw,48px);font-size:clamp(19px,2.5vw,29px);font-weight:600;letter-spacing:-.02em}
+.moves li{color:#596173;transition:color .3s}.moves li.on{color:var(--mint)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:absolute;left:24px;right:24px;bottom:clamp(28px,6vh,64px);max-width:1080px;margin:0 auto}
+@media(min-width:900px) and (orientation:landscape){.nums{position:static;grid-template-columns:1fr;gap:20px;margin:28px 0 0}.nums b{font-size:clamp(38px,4.4vw,64px)}}
+.nums b{display:block;font-size:clamp(34px,6.4vw,76px);line-height:1;font-weight:600;letter-spacing:-.04em;white-space:nowrap}
+.nums span{display:block;color:var(--dim);font-size:clamp(15px,1.7vw,20px);line-height:1.3;margin-top:8px}
+</style>
+<div id="stage"></div><div id="wait" role="status">Waking up…</div>
+
+<main id="top">
+<section class="slide"><h1>Say hello to your robot.</h1><p>It melts plastic and builds almost anything you can draw.</p><div class="down">Scroll</div></section>
+<section class="slide"><h2>It moves three ways.</h2><ul class="moves"><li>Side to side</li><li>Front to back</li><li>Up and down</li></ul></section>
+<section class="slide hot"><h2>Tiny. Hot. Exact.</h2>
+  <div class="nums"><div><b>0.4 mm</b><span>The hole is as small as a grain of sand.</span></div><div><b>220°C</b><span>Water boils at just 100.</span></div><div><b>0.2 mm</b><span>One layer. Two sheets of paper thick.</span></div></div>
+</section>
+
+<style>
+#lab{height:190vh}
+#lab .slide{position:sticky;top:0}
+#lab h2{font-size:clamp(36px,5.6vw,68px)!important;transition:opacity .3s}
+#lab p{margin-top:10px;font-size:clamp(17px,2vw,22px);transition:opacity .3s}
+.picked #lab .slide h2,.picked #lab .slide>p{opacity:0}
+#pins{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#pins button{position:absolute;left:0;top:0;min-height:44px;padding:0 16px 0 13px;border:0;border-radius:99px;background:rgba(244,246,250,.94);color:#0b0d13;font-weight:600;font-size:16px;letter-spacing:-.01em;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .25s,background .2s;display:flex;align-items:center;gap:8px}
+@media(max-width:600px){#pins button{font-size:14px;padding:0 11px 0 9px;min-height:40px;gap:5px}}
+#pins button::before{content:"+";font-size:22px;line-height:1;font-weight:500;color:#0a7a4e}
+#pins button.show{opacity:1;visibility:visible;pointer-events:auto}
+#pins button[aria-pressed=true]{background:var(--mint)}
+#pins button[aria-pressed=true]::before{content:"–";color:#0b0d13}
+#card{position:fixed;z-index:3;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;background:#f4f6fa;color:#0b0d13;border-radius:28px;padding:22px 24px 24px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility .45s}
+.picked #card{transform:none;visibility:visible}
+#card h3{font-size:30px;line-height:1.1;letter-spacing:-.03em;font-weight:600;padding-right:52px}
+#card p{margin-top:8px;font-size:18px;line-height:1.42;color:#363d4c}
+#card .go{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#card .go:empty{display:none}
+#card .go button{min-height:48px;border:0;border-radius:99px;padding:0 20px;background:#0b0d13;color:#fff;font-weight:600;font-size:17px}
+#shut{position:absolute;right:14px;top:14px;width:44px;height:44px;border:0;border-radius:50%;background:#dfe3eb;font-size:24px;line-height:1;color:#0b0d13}
+@media(min-width:900px) and (orientation:landscape){#card{left:clamp(28px,5vw,88px);right:auto;margin:0;bottom:auto;top:50%;width:min(380px,36vw);padding:28px;transform:translate(calc(-100% - 100px),-50%)}.picked #card{transform:translateY(-50%)}}
+</style>
+<section id="lab"><div class="slide"><h2>Now take it apart.</h2><p>Tap any part to open it up.</p></div></section>
+</main>
+<div id="pins"></div>
+<aside id="card" aria-live="polite"><button id="shut" type="button" aria-label="Close">×</button><h3 id="cname"></h3><p id="ctext"></p><div class="go" id="cgo"></div></aside>
+
+<style>
+#lessons{position:relative;z-index:4;background:#f4f6fa;color:#0b0d13;padding:clamp(64px,11vh,120px) 0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+#lessons h2{font-size:clamp(40px,6.6vw,80px)}
+#lessons .lead{font-size:clamp(19px,2.2vw,25px);color:#4a5263;margin-top:14px;font-weight:500}
+#list{list-style:none;margin:clamp(28px,5vh,52px) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));column-gap:56px}
+#list button{width:100%;display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:12px;text-align:left;border:0;border-top:1px solid #cdd3de;background:none;padding:20px 0;min-height:92px}
+#list .n{font-size:44px;line-height:1;font-weight:600;letter-spacing:-.05em;color:#0a7a4e}
+#list strong{display:block;font-size:24px;line-height:1.15;letter-spacing:-.025em;font-weight:600}
+#list em{display:block;font-style:normal;color:#4a5263;font-size:17px;line-height:1.35;margin-top:4px}
+#list .s{font-size:15px;font-weight:600;color:#0b0d13;background:#dfe3eb;border-radius:99px;padding:7px 14px;white-space:nowrap}
+#list .seen .s{background:var(--mint)}
+@media(hover:hover){#list button:hover strong{color:#0a7a4e}}
+.next{margin-top:clamp(44px,8vh,80px)}
+.next h3{font-size:clamp(28px,3.6vw,42px);letter-spacing:-.03em;font-weight:600}
+.next ul{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.next button{display:block;width:100%;height:100%;text-align:left;border:0;background:#0b0d13;color:#fff;border-radius:24px;padding:24px}
+.next strong{display:block;font-size:21px;letter-spacing:-.02em;font-weight:600;line-height:1.2}
+.next button span{display:block;color:#b9c1d0;margin-top:6px;font-size:17px;line-height:1.4}.next button em{display:inline-block;font-style:normal;font-weight:600;font-size:15px;color:#0b0d13;background:#dfe3eb;border-radius:99px;padding:7px 14px;margin-top:18px}.next .won em{background:var(--mint)}
+.lab2{display:block;width:100%;text-align:left;margin-top:clamp(44px,8vh,80px);border:0;border-radius:32px;background:var(--mint);color:#06202b;padding:clamp(28px,5vw,56px)}.lab2 strong{display:block;font-size:clamp(34px,5vw,60px);line-height:1.02;letter-spacing:-.035em;font-weight:600}.lab2 span{display:block;font-size:clamp(18px,2vw,23px);line-height:1.4;margin-top:12px;max-width:40ch}.lab2 em{display:inline-block;font-style:normal;font-weight:600;font-size:18px;background:#0b0d13;color:#fff;border-radius:99px;padding:14px 24px;margin-top:24px}
+.fine a{color:#0a5f3d}.fine{color:#5a6273;font-size:14px;margin-top:44px;max-width:70ch}
+</style>
+<section id="lessons"><div class="wrap">
+  <h2>Eight lessons. One robot.</h2>
+  <p class="lead">Start at number 1. Play with everything.</p>
+  <ol id="list"></ol>
+  <div class="next"><h3>Then take on three missions.</h3><p class="lead">Pick the settings, print it, and play with what you made.</p><ul id="mlist"></ul></div>
+  <button class="lab2" type="button" data-l="12"><strong>Now save the egg.</strong><span>Build a lander from fins, springy legs and parachutes. Then drop it off a crane. Will the egg make it?</span><em>Open the Egg Drop Lab</em></button>
+  <p class="fine">3D printer model: <a href="https://sketchfab.com/3d-models/3d-printer-bambu-lab-a1-mini-407fb64c44be4e1888db246b447f811b">"3D Printer - Bambu Lab A1 Mini"</a> by <a href="https://sketchfab.com/neilvfx">neilvfx</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We made the file smaller and sorted it into parts. We drew the face, the spool, the push gears, the circuit board and the inside of the lift ourselves, so those won't match the real ones exactly. This page isn't made by Bambu Lab. <a href="/">Back to Luke's site</a></p>
+</div></section>
+
+<style>
+#view{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;background:#0b0d13}
+.open #view{display:flex}.open{overflow:hidden}
+#view nav{display:flex;align-items:center;gap:8px;padding:8px 12px;flex:none}
+#view nav button{min-height:44px;border:0;border-radius:99px;padding:0 18px;background:#222734;color:#fff;font-weight:600;font-size:16px}
+#view nav button:disabled{opacity:.35;cursor:default}
+#where{flex:1;text-align:center;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#frame{flex:1;width:100%;border:0;background:#0b0d13}
+@media(max-width:480px){#view nav button{padding:0 14px}}
+</style>
+<div id="view" role="dialog" aria-modal="true" aria-label="Lesson"><nav><button id="home" type="button">Robot</button><span id="where"></span><button id="prev" type="button">Back</button><button id="nxt" type="button">Next</button></nav><iframe id="frame" title="Lesson"></iframe></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),root=document.documentElement;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- lessons ---------- */
+const LESSONS=[["Nozzle temperature","How hot should the nozzle be?"],["Bed temperature","Why do the corners curl up?"],["Flow","How much plastic is enough?"],["Speed","How fast can you print?"],["Sharp corners","Why are my corners blobby?"],["Strings","Where do the strings come from?"],["The cooling fan","What does the fan do?"],["Wet filament","Why is my printer popping?"]];
+const MISSIONS=[["Print a magic cup","It changes color when you rub it.","Mission 1"],["Print a squish buddy","Squish it, then let go and watch it bounce.","Mission 2"],["Print a glider","The boss level. Can you throw it past 20 meters?","Mission 3"]];
+const mlist=()=>{let won=[];try{won=JSON.parse(localStorage.getItem('printlab-missions'))||[]}catch(e){}if(!Array.isArray(won))won=[];$('mlist').innerHTML=MISSIONS.map(([t,q],i)=>`<li><button type="button" data-l="${i+9}" class="${won.includes(i+1)?'won':''}"><strong>${t}</strong><span>${q}</span><em>${won.includes(i+1)?'Mission done!':'Start'}</em></button></li>`).join('')};
+mlist();window.missionDone=mlist;
+// pages 1 to 8 are lessons, 9 to 11 are missions, 12 is the egg drop lab
+const page=n=>n>11?'egg-drop':n>8?`mission-${n-8}`:`lesson-${n}`;
+let seen=[];try{seen=JSON.parse(localStorage.getItem('printlab-seen'))||[]}catch(e){}
+if(!Array.isArray(seen))seen=[];
+const list=()=>{$('list').innerHTML=LESSONS.map(([t,q],i)=>`<li><button type="button" data-l="${i+1}" class="${seen.includes(i+1)?'seen':''}"><span class="n">${i+1}</span><span><strong>${t}</strong><em>${q}</em></span><span class="s">${seen.includes(i+1)?'Opened':'Play'}</span></button></li>`).join('')};
+list();
+let openN=0,from=null;
+function show(n){
+  if(n===openN)return;
+  openN=n;root.classList.toggle('open',n>0);
+  if(!n){$('frame').src='about:blank';from?.focus?.({preventScroll:true});return}
+  $('frame').src=page(n)+'.html';$('where').textContent=n>11?'Egg Drop Lab':n>8?`${MISSIONS[n-9][2]}: ${MISSIONS[n-9][0]}`:`${n}. ${LESSONS[n-1][0]}`;$('prev').disabled=n===1;$('nxt').disabled=n===12;$('home').focus();
+  if(n<9&&!seen.includes(n)){seen.push(n);try{localStorage.setItem('printlab-seen',JSON.stringify(seen))}catch(e){}list()}
+}
+const route=()=>{const m=/^#(lesson-[1-8]|mission-[1-3]|egg-drop)$/.exec(location.hash);show(m?m[1]==='egg-drop'?12:+m[1].slice(-1)+(m[1][0]==='m'?8:0):0)};
+const go=n=>{location.hash=n?page(n):'robot';route()};window.openLesson=go;
+addEventListener('hashchange',route);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){from=b;go(+b.dataset.l)}});
+$('home').onclick=()=>go(0);$('prev').onclick=()=>go(openN-1);$('nxt').onclick=()=>go(openN+1);
+
+/* ---------- what each part is ---------- */
+// [name, text, lessons], then its pieces
+const INFO={
+  head:{t:["The head","This is where the magic happens. It grabs the filament, melts it, and draws with it.",[]],
+    cover:["The front cover","It keeps your fingers away from the hot parts. On the real one, you take it off to change the nozzle.",[]],
+    gears:["The push gears","Two little gears grip the filament. They push it down to print and pull it back to stop drips.",[3,6]],
+    heater:["The heater","It melts the plastic on the way through. If the plastic goes too fast, it can't melt all the way.",[4]],
+    nozzle:["The nozzle","Melted plastic comes out of this tiny hole. How hot it is changes everything.",[1]],
+    fan:["The big fan","It blows on fresh plastic so it gets stiff before it can droop.",[7]],
+    minifan:["The little fan","It keeps the top part cool. The filament should only melt at the very bottom!",[6]],
+    frame:["The frame","Everything in the head bolts onto this.",[]]},
+  bed:{t:["The bed","Your print sits here. It slides front to back while the head draws.",[2]],
+    plate:["The plate","Prints stick to this when it's warm and pop off when it's cool. Keep it clean with dish soap.",[2]],
+    warmer:["The bed heater","It warms the plate so the bottom of your print stays flat.",[2]],
+    slide:["The slide","The bed rolls along this track, front to back.",[]]},
+  tower:{t:["The lift","It raises the arm a tiny step after each layer.",[]],
+    case:["The tower","It's stiff and strong. If it wobbled, your print would wobble too.",[]],
+    screw:["The long screw","When it spins, the arm goes up or down. It's like an elevator made from a bolt.",[]],
+    motor:["The motor","It turns the screw in tiny, exact steps.",[]]},
+  arm:{t:["The arm","It carries the head from side to side.",[5]],
+    beam:["The rail","The head glides along this. Turning around at each corner is the hard part!",[5]],
+    motor:["The motor box","The motor in here pulls the head left and right.",[]],
+    wiper:["The wiper","The nozzle wipes itself here before it prints. Think of a robot wiping its nose.",[]],
+    eye:["The camera","It watches your print, so you can check on it from a phone.",[]]},
+  spool:{t:["The spool","This is the ink! It's a very long plastic string called filament.",[8]],
+    reel:["The filament","It soaks up water from the air. Keep it dry, or it will pop and hiss.",[8]],
+    stand:["The spool holder","It lets the spool roll freely, so the filament never gets stuck.",[]]},
+  body:{t:["The body","It holds everything up and keeps the brain safe inside.",[]],
+    base:["The base","It's low and heavy so the robot doesn't shake.",[]],
+    brain:["The brain","This circuit board reads your file and tells every motor what to do.",[]],
+    face:["The screen","Tap it to pick a print, change the heat, or press stop.",[]]}
+};
+
+/* ---------- the robot ---------- */
+const stage=$('stage');let gl=null;
+if(window.THREE&&THREE.GLTFLoader)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+if(!gl){$('lab').style.display='none';$('wait').textContent='The 3D printer can’t run in this browser, but the lessons below still work.'}
+else{
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.outputEncoding=THREE.sRGBEncoding;gl.toneMapping=THREE.ACESFilmicToneMapping;
+  stage.append(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,80),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  // soft studio lights to reflect in the metal
+  {const env=new THREE.Scene(),b=(x,y,z,w,h,d,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(i,i,i*1.05)}));m.position.set(x,y,z);env.add(m)};
+   const room=new THREE.Mesh(new THREE.BoxGeometry(20,20,20),new THREE.MeshBasicMaterial({color:0x10131a,side:THREE.BackSide}));env.add(room);
+   b(0,9,0,9,.2,5,7);b(-9,2,2,.2,9,3,5);b(9,3,-2,.2,8,2,4);b(0,2,9,5,2,.2,1.2);
+   const p=new THREE.PMREMGenerator(gl);scene.environment=p.fromScene(env,.03).texture;p.dispose()}
+  const key=new THREE.DirectionalLight(0xffffff,1.05);key.position.set(-4,7,6);
+  const rim=new THREE.DirectionalLight(0x9fd8ff,1.6);rim.position.set(5,5,-6);scene.add(key,rim);
+
+  const mats=[];
+  const M=(color,rough=.4,metal=0,o={})=>{const m=new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...o});return m};
+  const WHITE=()=>M(0xe8ebf0,.32,.05),DARK=()=>M(0x20242e,.45,.3),STEEL=()=>M(0xc9ced8,.22,1),MINT=()=>M(0x3ddc97,.4,0,{emissive:0x1b7d55,emissiveIntensity:.5});
+  const rbox=(w,h,d,r=.06)=>{const b=Math.min(r,h/2.1,w/2.1,d/2.1),s=new THREE.Shape(),x=w/2-b,y=h/2-b,q=b*.9;
+    s.moveTo(-x+q,-y);s.lineTo(x-q,-y);s.quadraticCurveTo(x,-y,x,-y+q);s.lineTo(x,y-q);s.quadraticCurveTo(x,y,x-q,y);s.lineTo(-x+q,y);s.quadraticCurveTo(-x,y,-x,y-q);s.lineTo(-x,-y+q);s.quadraticCurveTo(-x,-y,-x+q,-y);
+    const g=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:4,curveSegments:6});g.center();return g};
+  const cyl=(a,b,h,n=32)=>new THREE.CylinderGeometry(a,b,h,n);
+
+  const robot=new THREE.Group();scene.add(robot);const HOME=V(-.62,0,.45);
+  // groups: rest place, and how far each moves when the robot comes apart
+  const G={body:{o:V(0,-.5,0),d:8.2},bed:{o:V(-.45,.2,.95),d:7.6},tower:{o:V(.75,.1,-.35),d:8.6},arm:{o:V(-.1,1,-.25),d:8.6},head:{o:V(-.95,.95,.95),d:6.2},spool:{o:V(.75,.62,-.35),d:5}};
+  const hits=[];
+  for(const k in G){const g=G[k];g.n=new THREE.Group();robot.add(g.n);g.x=0;g.s={}}
+  const piece=(g,s,off)=>{const n=new THREE.Group();G[g].n.add(n);G[g].s[s]={n,off,m:[],a:1,home:V(0,0,0)};return (geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.userData={g,s};n.add(o);hits.push(o);G[g].s[s].m.push(m);return o}};
+
+  // how far each piece slides out when you open its group
+  const OUTS={head:{frame:[0,.3,-.35],cover:[.72,.1,.6],gears:[-1,.3,.6],heater:[.2,-.38,.45],nozzle:[.2,-.74,.45],fan:[-.45,-.5,.1],minifan:[-.85,0,.15]},
+    bed:{plate:[0,.8,0],warmer:[0,.15,0],slide:[0,-.45,0]},tower:{case:[.95,.15,-.45],screw:[-.1,.1,.2],motor:[-.1,-.35,.2]},
+    arm:{beam:[0,0,0],motor:[.4,.1,0],wiper:[-.4,-.35,.2],eye:[.15,-.55,.5]},body:{base:[0,-.35,0],brain:[-.1,.95,0],face:[-.25,.72,.45]},spool:{reel:[0,.3,.1],stand:[0,-.5,0]}};
+  const put={};for(const g in OUTS){put[g]={};for(const k in OUTS[g])put[g][k]=piece(g,k,V(...OUTS[g][k]))}
+
+  // the parts we drew: circuit board, face, lift screw and motor, push gears, spool
+  {const b=put.body.brain;b(rbox(.95,.03,1.15,.01),M(0x0f6b48,.5,.1),.45,.3,-.55);
+   for(const [x,z,w,d] of [[.3,-.75,.3,.3],[.65,-.3,.18,.18],[.7,-.8,.2,.12],[.35,-.25,.12,.34]])b(rbox(w,.06,d,.01),DARK(),x,.345,z);
+   for(let i=0;i<5;i++)b(cyl(.035,.035,.1,14),STEEL(),.82,.36,-.62+i*.1)}
+  const fc=document.createElement('canvas');fc.width=320;fc.height=270;const fx=fc.getContext('2d'),ft=new THREE.CanvasTexture(fc);ft.encoding=THREE.sRGBEncoding;
+  {const b=put.body.face(new THREE.PlaneGeometry(.445,.365),new THREE.MeshBasicMaterial({map:ft,toneMapped:false}),1.42,.385,1.035);b.rotation.x=-.894}
+  {const s=put.tower.screw;s(cyl(.05,.05,2.75,20),STEEL(),1.39,2.1,-1.3);
+   const hx=[];for(let i=0;i<=420;i++){const a=i/420*Math.PI*2*28;hx.push(V(1.39+Math.cos(a)*.056,.78+i/420*2.64,-1.3+Math.sin(a)*.056))}
+   s(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hx),840,.015,5),STEEL());
+   const m=put.tower.motor;m(rbox(.38,.3,.38,.04),DARK(),1.39,.66,-1.3);m(cyl(.09,.09,.08),STEEL(),1.39,.84,-1.3)}
+  let gA,gB;
+  {const g=put.head.gears;const gear=x=>{const o=g(cyl(.08,.08,.07,24),STEEL(),x,1.965,-.27);o.rotation.x=Math.PI/2;for(let i=0;i<10;i++){const a=i/10*Math.PI*2,t=new THREE.Mesh(new THREE.BoxGeometry(.028,.07,.032),o.material);t.position.set(Math.cos(a)*.086,0,Math.sin(a)*.086);t.rotation.y=-a;t.userData={g:'head',s:'gears'};o.add(t);hits.push(t)}return o};gA=gear(.862);gB=gear(1.058)}
+  let reel;
+  {const r=put.spool.reel,w=r(cyl(.46,.46,.26,48),MINT());w.rotation.z=Math.PI/2;for(const x of [-.16,.16])r(cyl(.6,.6,.03,56),DARK(),x).rotation.z=Math.PI/2;
+   for(let i=0;i<7;i++)r(new THREE.TorusGeometry(.462,.016,6,50),M(0x35c587,.45),-.105+i*.035).rotation.y=Math.PI/2;
+   for(let i=0;i<3;i++){const s=r(rbox(.02,.3,.09,.008),STEEL(),.18),a=i*Math.PI*2/3;s.position.y=Math.cos(a)*.36;s.position.z=Math.sin(a)*.36;s.rotation.x=a}
+   reel=G.spool.s.reel.n;const h=put.spool.stand;h(cyl(.07,.07,.44,24),STEEL()).rotation.z=Math.PI/2;h(rbox(.08,.78,.18,.03),DARK(),.23,-.32,0)}
+
+  // the thing it is printing: a twisted tower that grows on the plate
+  const PLATE=.832,TIP=1.29,LN=44,LH=.021,made=new THREE.InstancedMesh(cyl(1,1,LH*1.02,6),MINT(),LN);made.frustumCulled=false;G.bed.s.plate.n.add(made);G.bed.s.plate.m.push(made.material);
+  {const m=new THREE.Matrix4(),q=new THREE.Quaternion(),up=V(0,1,0);for(let i=0;i<LN;i++){const u=i/LN,r=.34-.13*Math.sin(u*Math.PI)+.03*u;q.setFromAxisAngle(up,u*2.3);m.compose(V(.18,PLATE+(i+.5)*LH,-.7),q,V(r,1,r));made.setMatrixAt(i,m)}}
+  // where the filament and the cable plug in
+  const IN1=V(.93,2.62,-.33),IN2=V(.77,2.66,-.62),OUT=V(1.99,2.1,-1.15);
+
+  // the real printer, by neilvfx: every mesh in the file is named group_piece
+  let loaded=false,spinX=null,spinY=null;const bx=new THREE.Box3();
+  const build=f=>{
+    for(const o of [...f.scene.children]){
+      const [g,k,x]=o.name.split('_');if(!put[g]||!put[g][k])continue;
+      if(x==='spin'){if(k==='fan')spinY=o;else spinX=o}
+      o.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();if(x!=='glass')G[g].s[k].m.push(m.material);m.material.envMapIntensity=1.25;m.userData={g,s:k};hits.push(m)});
+      G[g].s[k].n.add(o);
+    }
+    robot.position.copy(HOME);robot.position.set(0,0,0);robot.updateMatrixWorld(true);
+    // the middle of each piece, for its label
+    for(const g in G){for(const k in G[g].s){bx.setFromObject(G[g].s[k].n);bx.getCenter(G[g].s[k].home);G[g].s[k].half=bx.getSize(V(0,0,0)).multiplyScalar(.5)}bx.setFromObject(G[g].n);G[g].home=bx.getCenter(V(0,0,0));G[g].half=bx.getSize(V(0,0,0)).multiplyScalar(.5)}
+    robot.position.copy(HOME);loaded=true;$('wait').remove();
+  };
+  const sorry=()=>{$('lab').style.display='none';$('wait').textContent='The 3D printer didn’t load, but the lessons below still work.'};
+  (async()=>{
+    const r=await fetch('robot.glb');if(!r.ok)throw 0;
+    // show how much has arrived while it downloads
+    const read=r.body.getReader(),bits=[];let got=0;for(;;){const {done,value}=await read.read();if(done)break;bits.push(value);got+=value.length;$('wait').textContent=`Waking up… ${Math.min(99,Math.round(got/6022276*100))}%`}
+    const data=await new Blob(bits).arrayBuffer();
+    // plain image loading works in more browsers than image bitmaps here
+    const keep=window.createImageBitmap;window.createImageBitmap=undefined;const L=new THREE.GLTFLoader();L.parse(data,'',build,sorry);window.createImageBitmap=keep;
+  })().catch(sorry);
+
+  const tubeMat=M(0x3ddc97,.4,0,{transparent:true});let tubes=[];const cableMat=M(0x2a2d35,.6);cableMat.transparent=true;
+  const floor=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=g.createRadialGradient(128,128,20,128,128,128);r.addColorStop(0,'rgba(0,0,0,.85)');r.addColorStop(.45,'rgba(0,0,0,.55)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,256,256);const m=new THREE.Mesh(new THREE.PlaneGeometry(6.4,5.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(.1,-.01,.2);scene.add(m);return m})();
+  const arrowMat=new THREE.MeshBasicMaterial({color:0x3ddc97,transparent:true,toneMapped:false}),arrows=[V(0,0,Math.PI/2),V(Math.PI/2,0,0),V(0,0,0)].map(r=>{const g=new THREE.Group(),a=(geo,y,f)=>{const o=new THREE.Mesh(geo,arrowMat);o.position.y=y;if(f)o.rotation.x=Math.PI;g.add(o)};a(cyl(.022,.022,1.1,12),0);a(new THREE.ConeGeometry(.08,.2,20),.62);a(new THREE.ConeGeometry(.08,.2,20),-.62,1);g.rotation.set(r.x,r.y,r.z);scene.add(g);return g});
+
+  /* pins */
+  const pins=[];
+  for(const k in INFO)for(const s in INFO[k]){const b=document.createElement('button');b.type='button';b.textContent=INFO[k][s][0];b.setAttribute('aria-pressed','false');$('pins').append(b);const p={b,k,s:s==='t'?null:s};pins.push(p);b.onclick=()=>pick(k,p.s===part&&p.s?null:p.s)}
+  let sel=null,part=null;
+  function pick(k,s=null){
+    sel=k;part=s;root.classList.toggle('picked',!!k);
+    pins.forEach(p=>p.b.setAttribute('aria-pressed',!!s&&p.k===k&&p.s===s));
+    if(!k)return;
+    const [name,text,ls]=INFO[k][s||'t'];$('cname').textContent=name;$('ctext').textContent=text;
+    $('cgo').innerHTML=ls.map(n=>`<button type="button" data-l="${n}">Lesson ${n}: ${LESSONS[n-1][0]}</button>`).join('');
+  }
+  $('shut').onclick=()=>pick(null);
+  addEventListener('keydown',e=>{if(e.key==='Escape'){if(openN)go(0);else pick(null)}});
+
+  /* touch: drag to spin, tap to pick */
+  let yaw=0,vel=0,down=null,mx=0,my=0;const ray=new THREE.Raycaster();
+  stage.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,l:e.clientX,far:0}});
+  addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;if(!down)return;const d=e.clientX-down.l;down.l=e.clientX;down.far=Math.max(down.far,Math.hypot(e.clientX-down.x,e.clientY-down.y));yaw-=d*.007;vel=-d*.007});
+  addEventListener('pointercancel',()=>down=null);
+  addEventListener('pointerup',e=>{const d=down;down=null;if(!d||d.far>8||!ready)return;
+    ray.setFromCamera({x:e.clientX/W*2-1,y:1-e.clientY/H*2},cam);
+    const h=ray.intersectObjects(hits,false).find(h=>!sel||h.object.userData.g===sel);
+    if(!h)return pick(null);const u=h.object.userData;sel===u.g?pick(u.g,u.s):pick(u.g)});
+
+  let W=1,H=1;const ro=new ResizeObserver(()=>{W=stage.clientWidth;H=stage.clientHeight;gl.setSize(W,H,false);cam.aspect=W/H});ro.observe(stage);
+
+  /* where the camera sits for each slide: target, distance, turn, height, and how far the picture shifts on screen */
+  const SHOT=[{t:V(0,2.35,0),d:14.6,a:-.5,h:.14,y:.1},{t:V(0,2.35,0),d:14.6,a:-.28,h:.17,y:.1},{t:V(-.42,1.25,.25),d:4.4,a:-.6,h:.1,y:0},{t:V(.05,2.55,.2),d:16.6,a:-.5,h:.2,y:.05}];
+  const slides=[...document.querySelectorAll('.slide')].slice(0,3).concat($('lab')),moves=[...document.querySelectorAll('.moves li')];
+  const look=V(0,2,0),v=V(0,0,0),q=V(0,0,0);let now={d:15.5,a:-.5,h:.14,x:0,y:.1},T=0,wake=still?1:0,ready=false,e=0,mv=0,first=true;
+
+  function drawFace(){
+    const lid=still?1:(T%4.3<.14||(T%11>5&&T%11<5.12)?.08:1),on=ss(.12,.3,wake),x=clamp(mx,-1,1)*16,y=clamp(my,-1,1)*9;
+    fx.fillStyle='#07090d';fx.fillRect(0,0,320,200);fx.globalAlpha=on;fx.fillStyle='#3ddc97';
+    for(const c of [104,216]){const h=72*lid*on;fx.beginPath();const w=44,r=Math.min(22,h/2),l=c+x-w/2,t=92+y-h/2;fx.moveTo(l+r,t);fx.arcTo(l+w,t,l+w,t+h,r);fx.arcTo(l+w,t+h,l,t+h,r);fx.arcTo(l,t+h,l,t,r);fx.arcTo(l,t,l+w,t,r);fx.fill()}
+    fx.strokeStyle='#3ddc97';fx.lineWidth=8;fx.lineCap='round';fx.beginPath();fx.arc(160+x*.6,132+y*.6,20,.25*Math.PI,.75*Math.PI);fx.stroke();fx.globalAlpha=1;ft.needsUpdate=true;
+  }
+
+  function tick(dt){
+    const lr=$('lessons').getBoundingClientRect();
+    if(!loaded)return;if(openN||lr.top<=0){ready=false;pins.forEach(p=>p.b.classList.remove('show'));if(sel)pick(null);return}
+    T+=still?0:dt;wake=Math.min(1,wake+dt/3);
+    // which slide are we on? 0 to 3, smoothly
+    let p=0;for(let i=0;i<4;i++){const r=slides[i].getBoundingClientRect();if(r.top<=0)p=i+(i<3?clamp(-r.top/r.height,0,1):0)}
+    const leaving=lr.top<H*.72;ready=p>2.93&&!leaving;if(sel&&!ready)pick(null);
+    const k=still||first?1:Math.min(1,dt*5);first=false;
+    e+=(ss(2.35,2.95,p)-e)*k;mv+=((p>.45&&p<1.55?1:0)-mv)*k;
+    // brightness: it wakes up from the dark
+    if(!loaded)wake=0;const L=ss(.25,1,wake);key.intensity=1.05*L;rim.intensity=.5+1.1*L;gl.toneMappingExposure=lerp(.12,.9,L);
+
+    // printing, and showing off each direction
+    const busy=(1-e)*(1-mv),ax=Math.floor(T/2.6)%3,go3=Math.sin((T%2.6)/2.6*Math.PI*2);
+    const lay=still?LN:Math.floor(Math.min(1,(T%60)/52+.25)*LN);made.count=e>.02||mv>.02?LN:Math.max(1,lay);
+    const top=PLATE+made.count*LH;
+    const hx=-.69+(still?0:busy*Math.sin(T*1.5)*.26+mv*(ax===0?go3*.6:0)),bz=.5+(still?0:busy*Math.cos(T*1.25)*.24+mv*(ax===1?go3*.5:0));
+    const dy=lerp(top-TIP+.005,.55,Math.max(mv,e))+(still?0:mv*(ax===2?go3*.6:0));
+    moves.forEach((m,i)=>m.classList.toggle('on',i===ax));
+    arrowMat.opacity=mv;arrows.forEach((a,i)=>a.visible=mv>.05&&i===ax);arrows[0].position.set(-.6,dy+3.15,.2);arrows[1].position.set(-1.75,.85,.3);arrows[2].position.set(-1.95,2.2,-.3);
+    const rest={body:[0,0,0],bed:[0,0,bz],tower:[0,0,0],arm:[0,dy,0],head:[hx,dy,0],spool:[1.39,4.36,-1.3]};
+    for(const g in G){
+      const o=G[g];o.x+=((sel===g?1:0)-o.x)*k;o.n.position.set(...rest[g]).addScaledVector(o.o,e);
+      for(const s in o.s){const c=o.s[s];c.n.position.copy(c.off).multiplyScalar(o.x);if(s==='slide')c.n.position.z-=bz;
+        const want=!sel?1:sel!==g?.05:part&&part!==s?.22:1;c.a+=(want-c.a)*k;
+        for(const m of c.m){const op=c.a>.985?1:c.a;m.opacity=op;m.transparent=op<1;m.depthWrite=op>.5}}
+    }
+    if(!still){reel.rotation.x=T*.35*(1-e);if(spinY)spinY.rotation.y=T*9;if(spinX)spinX.rotation.x=T*12;gA.rotation.y=T*1.4;gB.rotation.y=-T*1.4}
+    floor.material.opacity=(1-e)*L;
+    for(const t of tubes){robot.remove(t);t.geometry.dispose()}tubes=[];
+    if(e<.6){const op=1-ss(.05,.5,e),add=(a,b,c,d,rad,m)=>{m.opacity=op;const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CubicBezierCurve3(a,b,c,d),40,rad,8),m);robot.add(t);tubes.push(t)};
+      add(V(1.22,4.86,-1.25),V(.7,5.5,-1),V(.95+hx,dy+4.1,-.3),V(IN1.x+hx,dy+IN1.y,IN1.z),.024,tubeMat);
+      add(V(IN2.x+hx,dy+IN2.y,IN2.z),V(IN2.x+hx,dy+3.7,IN2.z),V(OUT.x,dy+3.7,OUT.z),V(OUT.x,dy+OUT.y,OUT.z),.033,cableMat)}
+
+    // camera
+    const i=Math.min(2,Math.floor(p)),f=ss(.15,.95,p-i),A=SHOT[i],B=SHOT[i+1],wide=W>=900&&W>H;
+    const slim=Math.pow(clamp(1.15/cam.aspect,1,3),.62);
+    let to={d:lerp(A.d,B.d,f)*slim,a:lerp(A.a,B.a,f),h:lerp(A.h,B.h,f),x:wide?-.2:0,y:wide?0:lerp(A.y,B.y,f)};v.copy(A.t).lerp(B.t,f);
+    if(sel){const o=G[sel];v.copy(o.home).add(o.n.position).add(HOME);
+      to={d:o.d*(wide?1.12:slim*1.12),a:sel==='tower'?-.75:-.45,h:sel==='bed'||sel==='body'?.36:.14,x:wide?-.2:0,y:wide?0:-.15}}
+    if(!down){yaw+=vel;vel*=.93;if(!sel&&p<2.5)yaw*=1-Math.min(1,dt*.5)}
+    for(const n in to)now[n]+=(to[n]-now[n])*(still?1:Math.min(1,dt*4));look.lerp(v,still?1:Math.min(1,dt*4));
+    const sway=still?0:.09*Math.sin(T*.4),an=now.a+yaw+sway,zoom=lerp(1.12,1,ss(0,1,wake));
+    cam.position.set(look.x+Math.sin(an)*Math.cos(now.h)*now.d*zoom,look.y+Math.sin(now.h)*now.d*zoom,look.z+Math.cos(an)*Math.cos(now.h)*now.d*zoom);cam.lookAt(look);
+    cam.setViewOffset(W,H,now.x*W,-now.y*H,W,H);cam.updateMatrixWorld();
+    drawFace();gl.render(scene,cam);
+
+    // labels follow their parts, and nudge apart if they would overlap
+    const on=[];
+    for(const n of pins){
+      const o=G[n.k],vis=ready&&e>.9&&(n.s?sel===n.k&&o.x>.75:!sel);n.b.classList.toggle('show',vis);if(!vis)continue;
+      // find the part's outline on screen, then put the label just outside it
+      const c=n.s?o.s[n.s]:o,mw=c.n.matrixWorld;let l=1e4,r=-1e4,t=1e4,b=-1e4;
+      for(let k=0;k<8;k++){q.set(k&1?1:-1,k&2?1:-1,k&4?1:-1).multiply(c.half).add(c.home).applyMatrix4(mw).project(cam);const x=(q.x+1)/2*W,y=(1-q.y)/2*H;l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+      n.w=n.w||n.b.offsetWidth;const mid=(t+b)/2-22;
+      if(n.s){n.x=(l+r)/2-n.w/2;n.y=b+4>H-60||b-t>H*.5?mid:b+4}
+      else{const side={spool:1,tower:1,body:1}[n.k];n.x=side?r+8:l-n.w-8;n.y=mid}
+      on.push(n);
+    }
+    const left=wide?W*.4:8,low=!wide&&sel?H-$('card').offsetHeight-76:H-52;
+    for(let t=0;t<8;t++){on.sort((a,b)=>a.y-b.y);for(let i=0;i<on.length;i++)for(let j=i+1;j<on.length;j++){const a=on[i],b=on[j],gap=(W<600?43:50)-(b.y-a.y);if(gap>0&&a.x<b.x+b.w+6&&b.x<a.x+a.w+6){a.y-=gap/2;b.y+=gap/2}}
+      for(const n of on){n.x=clamp(n.x,left,W-n.w-8);n.y=clamp(n.y,8,low)}}
+    for(const n of on)n.b.style.transform=`translate(${n.x}px,${n.y}px)`;
+  }
+  document.fonts?.ready?.then(()=>pins.forEach(p=>p.w=0));
+  let last=performance.now();const loop=t=>{const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;tick(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);
+  window.printLab={pick,get loaded(){return loaded}};
+}
+route();
+}
+</script>
+</body>
+</html>

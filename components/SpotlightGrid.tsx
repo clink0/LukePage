@@ -70,6 +70,14 @@ const projects: Project[] = [
     tags: ['Three.js', 'Ferroelectrics', 'Device Physics', 'WebGL'],
     link: '/projects/hfo2-fefet'
   },
+  {
+    id: '08',
+    codeName: 'PRINT LAB',
+    realName: '3D Printing Through Physics',
+    description: 'Interactive lessons that teach 3D printer tuning with simulations instead of equations, plus an egg drop builder with rigid-body physics. Made for kids.',
+    tags: ['Three.js', 'Physics Simulation', '3D Printing', 'Education'],
+    link: '/print-lab'
+  },
 ];
 
 export default function SpotlightGrid() {

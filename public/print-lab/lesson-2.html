@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: Bed temperature</title>
+<meta name="description" content="A kid-friendly 3D printing lesson about bed temperature and warping. A 3D model prints a flat bar layer by layer while you drag a bed temperature slider: corners curl up on a cold bed, stay flat on a warm one, and squish on a hot one. A curling leaf and a zoomed-in view of shrinking plastic chains explain why. Bright, playful science explainer, like an interactive museum exhibit.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#0b0d13,#eef1fa);--soft:light-dark(#f1f4fb,#1a1f2e);--muted:light-dark(#4a5170,#aab2cc);--band:#0b0d13;--hot:#ff5a36;--cool:#4cc9f0;--good:#3ddc97}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3{font-family:"Inter Tight",sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,40px)}
+p{margin:0 0 .8em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:28px 0 0}
+.tag{display:inline-block;background:rgba(255,255,255,.12);border-radius:99px;padding:4px 14px;font-weight:600;font-size:14px;margin-bottom:12px}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero p{color:#a3abbb;font-size:18px}
+#scene{position:relative;height:clamp(360px,58vh,560px);margin-top:8px;cursor:grab;touch-action:pan-y}
+#scene canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;top:12px;max-width:min(360px,80%);background:#fff;color:#0b0d13;border-radius:16px;padding:12px 16px;font-weight:600;line-height:1.3}
+#status::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot,var(--good));margin-right:8px;vertical-align:-1px}
+#bump{position:absolute;right:14px;bottom:44px;background:var(--cool);color:#0b0d13;font:600 17px "Inter Tight",sans-serif;border-radius:12px;padding:6px 12px;opacity:0}
+.hint{position:absolute;left:14px;right:14px;bottom:12px;color:#a3abbb;font-size:14px;display:flex;justify-content:space-between;gap:12px}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Lesson 2 of 8</span>
+    <h1>Why do the corners curl up?</h1>
+    <p>The flat plate you print on is called the bed. It can heat up too. Slide the bed temperature at the bottom of the screen. Let go, and a new print starts. Keep your eye on the corners!</p>
+  </div>
+  <div id="scene">
+    <div id="status" aria-live="polite">Just right! The corners stay flat.</div>
+    <div id="bump">Bump! The nozzle hit the corner.</div>
+    <div class="hint"><span id="arrowhint">Blue arrows show the pull</span><span>Drag to spin</span></div>
+  </div>
+</header>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+.canvasbox{background:var(--soft);border-radius:24px;overflow:hidden}
+.canvasbox canvas{display:block;width:100%;height:300px}
+.cap{font-weight:600;font-size:16px;padding:12px 16px 14px;margin:0;max-width:none}
+.big{font-size:20px;font-weight:600}
+</style>
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>It curls like a dry leaf</h2>
+      <p class="big">A fresh leaf is flat. When it dries, it shrinks.</p>
+      <p class="big">One side shrinks more than the other. So the leaf curls up.</p>
+      <p>Your print does this too. Hot plastic shrinks as it cools. Each new layer shrinks and pulls on the layers under it. All that pulling lifts the corners.</p>
+      <p>This is called <b>warping</b>. We made the curl extra big here so you can see it. On a real print it is often just a few millimeters.</p>
+    </div>
+    <div class="canvasbox">
+      <canvas id="leaf" role="img" aria-label="A leaf that curls more when the bed is colder"></canvas>
+      <p class="cap" id="leafcap"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zoom{background:var(--soft)}
+.zoom .canvasbox{background:#10131b;color:#fff}
+</style>
+<section class="zoom">
+  <div class="wrap two">
+    <div class="canvasbox">
+      <canvas id="chains" role="img" aria-label="Plastic chains packing closer together as they cool"></canvas>
+      <p class="cap" id="chaincap"></p>
+    </div>
+    <div>
+      <h2>Zoom way, way in</h2>
+      <p class="big">Remember the spaghetti chains? Hot chains wiggle a lot, so they need more room.</p>
+      <p>When they cool, they calm down and huddle close. The plastic gets a tiny bit smaller.</p>
+      <p>A warm bed keeps the bottom layers a little soft and sticky. Soft plastic can stretch, so the pull fades away. Sticky plastic holds on tight.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zones{display:grid;gap:14px;margin-top:20px}
+.zone{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;padding:16px 20px;border-radius:20px;color:#0b0d13}
+.zone b{font:600 22px "Inter Tight",sans-serif}
+.zone p{margin:0}
+.z1,.p1{background:#cdeffb}.z2,.p2{background:#c8f5e0}.z3,.p3{background:#ffd5c9}
+@media(max-width:520px){.zone{grid-template-columns:1fr;gap:4px}}
+</style>
+<section>
+  <div class="wrap">
+    <h2>What did you see?</h2>
+    <div class="zones">
+      <div class="zone z1"><b>Too cold</b><p>The bottom goes hard fast and lets go of the bed. The corners curl up. The nozzle can even bump into them.</p></div>
+      <div class="zone z2"><b>Just right</b><p>The bottom holds on tight. The print stays flat.</p></div>
+      <div class="zone z3"><b>Too hot</b><p>The bottom layers stay mushy. They squish out at the sides. People call this an elephant foot!</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.try{background:var(--band);color:#fff}
+.try p{color:#a3abbb}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:22px 0 30px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:rgba(255,255,255,.08);border-radius:20px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 20px "Inter Tight",sans-serif;margin-bottom:10px}
+.ranges{display:grid;gap:10px}
+.r{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center}
+.r span{font-weight:600}
+.bar{position:relative;height:32px;border-radius:10px;background:rgba(255,255,255,.08)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:10px;background:var(--good);display:grid;place-items:center;color:#0b0d13;font:600 14px "Inter Tight",sans-serif;white-space:nowrap}
+.try .warn{background:var(--hot);color:#1d0600;font-weight:600;border-radius:16px;padding:12px 16px}
+.try .small{font-size:14px;color:#a3abbb;margin-top:12px}
+@media(max-width:520px){.r{grid-template-columns:1fr;gap:4px}}
+</style>
+<section class="try">
+  <div class="wrap">
+    <h2>Try it on your printer</h2>
+    <p class="warn">The bed gets hot enough to hurt. Let it cool down before you touch it.</p>
+    <ol class="steps">
+      <li>Wash the plate with dish soap and water. Dry it well. Finger grease makes prints let go.</li>
+      <li>Pick something wide and flat, like a name tag. Print it with the normal settings.</li>
+      <li>Let it cool. Set it on a table and tap each corner. Does it rock?</li>
+      <li>If it rocks, raise the bed by 5°C and print again. Still curling? Turn on a <b>brim</b>. That's a thin skirt of plastic that helps hold the edges down.</li>
+    </ol>
+    <h3>Good places to start</h3>
+    <div class="ranges" id="ranges"></div>
+    <p class="small">The slider on this page acts like plain PLA. Other filaments like other temperatures. Always check the label on your spool.</p>
+  </div>
+</section>
+
+<style>
+.ctrl{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid light-dark(#dde2f0,#2a3146);padding:10px 0}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.temp{font:600 34px/1 "Inter Tight",sans-serif;min-width:96px}
+.temp small{display:block;font:600 14px "Inter Tight",sans-serif;color:var(--muted);margin-top:4px}
+.ctrl label{font-weight:600;font-size:15px}
+input[type=range]{display:block;width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 50%,var(--good) 76%,var(--hot))}
+input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 50%,var(--good) 76%,var(--hot))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]:focus-visible{outline:3px solid var(--cool);border-radius:8px}
+.presets{display:flex;gap:8px}
+.presets button{flex:0 1 auto;font:600 15px "Inter Tight",sans-serif;min-height:44px;padding:0 14px;border-radius:99px;border:0;cursor:pointer;color:#0b0d13}
+.presets button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:520px){.crow{gap:10px}.temp{font-size:28px;min-width:76px}.presets{gap:6px}.presets button{padding:0 9px;font-size:14px}}
+/* iPad and laptop */
+@media(min-width:760px){
+body{font-size:19px}.big{font-size:22px}.hero p{font-size:19px;max-width:82ch}
+#scene{height:clamp(340px,calc(100vh - 335px),640px);height:clamp(340px,calc(100svh - 335px),640px)}
+#status{max-width:460px;font-size:19px}.canvasbox canvas{height:360px}
+@media(min-width:1000px){body{padding-bottom:100px}.crow>div:last-child{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}}
+.presets button{font-size:16px;padding:0 18px;min-height:48px}
+}
+</style>
+<link rel="stylesheet" href="theme.css">
+<div class="ctrl">
+  <div class="wrap crow">
+    <div class="temp"><span id="tc">60</span>°C<small id="tf">140°F</small></div>
+    <div>
+      <label for="t">Bed temperature</label>
+      <input id="t" type="range" min="20" max="80" step="1" value="60">
+      <div class="presets">
+        <button class="p1" data-t="25" type="button">Too cold</button>
+        <button class="p2" data-t="60" type="button">Just right</button>
+        <button class="p3" data-t="80" type="button">Too hot</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let T=60,restart=()=>{};
+const cold=()=>clamp((50-T)/25,0,1);      // how much the corners lift
+const hot=()=>clamp((T-68)/12,0,1);       // how much the bottom squishes
+let ease=0;                               // smoothed "cold" for the 2D pictures
+
+$('ranges').innerHTML=[["PLA",50,65],["Color-changing PLA",45,60],["TPU (bendy)",30,45],["LW-PLA (foamy)",35,50]]
+  .map(([n,a,b])=>`<div class="r"><span>${n}</span><div class="bar"><i style="left:${(a-20)/.6}%;width:${(b-a)/.6}%">${a}–${b}°C</i></div></div>`).join('');
+
+function setT(v){
+  T=clamp(Math.round(+v)||60,20,80);
+  $('t').value=T;$('tc').textContent=T;$('tf').textContent=Math.round(T*9/5+32)+'°F';
+  const [msg,col]=T<35?['Too cold! The corners curl way up.','var(--cool)']
+    :T<50?['A bit cold. The corners start to lift.','var(--cool)']
+    :T<=68?['Just right! The corners stay flat.','var(--good)']
+    :T<75?['A bit hot. The bottom is getting soft.','#ffb347']
+    :['Too hot! The bottom squishes out.','var(--hot)'];
+  if($('status').textContent!==msg)$('status').textContent=msg;
+  $('status').style.setProperty('--dot',col);
+  $('arrowhint').style.visibility=cold()>0?'visible':'hidden';
+  $('leafcap').textContent=T<35?'Cold bed: lots of pull, big curl.':T<50?'Cool bed: some pull, small curl.':'Warm bed: hardly any pull, so it stays flat.';
+  $('chaincap').textContent=T<35?'The chains huddle up. The plastic shrinks and pulls.':T<50?'The chains pull in a little.':'The chains stay loose, so the pull is small.';
+}
+$('t').addEventListener('input',e=>setT(e.target.value));
+$('t').addEventListener('change',()=>restart());
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>{setT(b.dataset.t);restart()}));
+
+/* ---------- 3D print ---------- */
+const box=$('scene');let gl=null,tick3d=()=>{};
+if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+if(gl){
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.55,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445577,.9));
+  const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(3,7,6);scene.add(sun);
+  const bedMat=mat(0x2a3144,{emissive:0xff3b12,emissiveIntensity:0,roughness:.85});
+  mesh(new THREE.BoxGeometry(7,.2,4.2),bedMat,scene,0,-.11);
+
+  const N=10,H=.13,L=2.6,D=1.7,LAYER=.75,HOLD=4;
+  const green=new THREE.Color(0x3ddc97),orange=new THREE.Color(0xff7a3c);
+  const layers=[];
+  for(let i=0;i<N;i++){
+    const g=new THREE.BoxGeometry(2*L,H*.93,D,48,1,1);
+    const m=mesh(g,mat(0x3ddc97,{flatShading:true}),scene);
+    m.userData.base=g.attributes.position.array.slice();m.visible=false;layers.push(m);
+  }
+  const lift=(x,c)=>c*.95*Math.pow(Math.max(0,Math.abs(x)-.7)/(L-.7),2);
+
+  const head=new THREE.Group();scene.add(head);
+  const brass=mat(0xd4a64a,{metalness:.5,roughness:.35});
+  mesh(new THREE.ConeGeometry(.2,.42,24),brass,head,0,.21).rotation.x=Math.PI;
+  mesh(new THREE.BoxGeometry(.8,.45,.65),mat(0xe0563a),head,0,.62);
+  mesh(new THREE.BoxGeometry(.72,.55,.62),mat(0xcfd3da),head,0,1.15);
+  mesh(new THREE.CylinderGeometry(.05,.05,2.2,10),mat(0x3ddc97),head,0,2.5);
+
+  const blue=new THREE.MeshBasicMaterial({color:0x4cc9f0});
+  const arrows=[-1,1].map(s=>{const g=new THREE.Group();
+    mesh(new THREE.CylinderGeometry(.045,.045,.7,10),blue,g,.35*s).rotation.z=Math.PI/2;
+    mesh(new THREE.ConeGeometry(.14,.28,16),blue,g,-.12*s).rotation.z=s*Math.PI/2;
+    scene.add(g);g.userData.s=s;return g});
+
+  let t=still?N*LAYER:0,curl=0,sway=0,spin=0,drag=false,px=0;
+  restart=()=>{t=still?N*LAYER:0;curl=0};
+  box.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});
+  addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+  addEventListener('pointermove',e=>{if(drag){spin-=(e.clientX-px)*.008;px=e.clientX}});
+  const ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?46:35;cam.updateProjectionMatrix()});
+  ro.observe(box);
+
+  tick3d=dt=>{
+    if(box.getBoundingClientRect().bottom<0)return;
+    if(!still){t+=dt;if(t>N*LAYER+HOLD)restart()}
+    const n=Math.min(N,Math.floor(t/LAYER)),done=n>=N,part=done?1:t/LAYER-n,c=cold(),h=hot();
+    // each finished layer adds a bit more pull; a curled print stays curled
+    curl=Math.max(curl,c*Math.pow(Math.min(1,t/(N*LAYER)),1.3));
+    bedMat.emissiveIntensity=clamp((T-30)/50,0,1)*.55;
+    layers.forEach((m,i)=>{
+      m.visible=i<n||(i===n&&!done);if(!m.visible)return;
+      const dir=i%2?-1:1,edge=i===n?lerp(-L,L,part):L,p=m.geometry.attributes.position,b=m.userData.base;
+      const squish=i<3?1+h*(.13-.045*i):1;
+      for(let k=0;k<p.count;k++){
+        let x=Math.min(b[k*3]*dir,edge)*dir;
+        p.setXYZ(k,x*squish*(1-.02*curl),b[k*3+1]+(i+.5)*H+lift(x,curl),b[k*3+2]*squish);
+      }
+      p.needsUpdate=true;
+      const age=t-(i+1)*LAYER,heat=Math.max(Math.exp(-Math.max(0,age)/1.1),h*Math.max(0,1-i/3)*.7);
+      m.material.color.copy(green).lerp(orange,heat*.85);
+    });
+    const dir=n%2?-1:1,x=done?L:lerp(-L,L,part)*dir,hit=!done&&Math.abs(x)>1.9&&lift(x,curl)>.16;
+    head.position.set(done?x*(N%2?1:-1):x,(n+(done?0:1))*H+(done?1.2:0)+(hit?lift(x,curl)*.7+Math.random()*.05:0),0);
+    $('bump').style.opacity=hit?1:0;
+    const top=(n+1)*H;
+    arrows.forEach(a=>{a.visible=curl>.06;a.scale.setScalar(.6+.6*curl);a.position.set(a.userData.s*1.15,top+.16+lift(1.4,curl),D/2+.05)});
+    if(!still)sway+=dt;
+    const a=spin+.3+.22*Math.sin(sway*.35),R=9.6;
+    cam.position.set(Math.sin(a)*R,2.9,Math.cos(a)*R);cam.lookAt(0,1.05,0);
+    gl.render(scene,cam);
+  };
+}else{
+  const n=document.createElement('p');n.style.cssText='padding:110px 20px 0';n.textContent='The 3D model can’t run in this browser. The leaf and the chains below still work.';box.append(n);
+}
+
+/* ---------- 2D pictures ---------- */
+function canvas(id){
+  const el=$(id),o={x:el.getContext('2d'),w:0,h:0,el};
+  o.ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);o.w=el.clientWidth;o.h=el.clientHeight;el.width=o.w*d;el.height=o.h*d;o.x.setTransform(d,0,0,d,0,0)});
+  o.ro.observe(el);return o;
+}
+const leaf=canvas('leaf'),ch=canvas('chains');
+
+function drawLeaf(){
+  const {x:g,w,h}=leaf,len=Math.min(w*.74,400),k=Math.max(.05,ease*3.5),n=44;
+  g.clearRect(0,0,w,h);
+  const col=(a,b)=>a.map((v,i)=>Math.round(lerp(v,b[i],ease)));
+  const base=col([74,190,92],[205,122,48]),vein=`rgb(${col([32,120,58],[128,66,20])})`;
+  // s runs along the leaf, v goes across it
+  const at=(s,v)=>{const a=k*s,wd=Math.pow(Math.max(0,Math.sin(Math.PI*(s+.5))),.75)*len*.2;
+    return [w/2+len*Math.sin(a)/k+v*wd*.45,h*.66-len*(1-Math.cos(a))/k+v*wd*.75]};
+  g.fillStyle='rgba(20,24,43,.13)';g.beginPath();g.ellipse(w/2,h*.8,len*lerp(.46,.3,ease),16,0,0,7);g.fill();
+  for(let i=0;i<n;i++){
+    const a=i/n-.5,b=(i+1.15)/n-.5;
+    for(const [v0,v1,sh] of [[-1,0,.86],[0,1,1]]){
+      const f=sh*(1-.25*ease*Math.abs(a)*2);
+      g.fillStyle=`rgb(${base.map(v=>v*f|0)})`;g.beginPath();
+      [[a,v0],[b,v0],[b,v1],[a,v1]].forEach(([s,v],j)=>{const p=at(clamp(s,-.5,.5),v);j?g.lineTo(...p):g.moveTo(...p)});g.fill();
+    }
+  }
+  g.strokeStyle=vein;g.lineCap='round';g.lineWidth=4;g.beginPath();
+  for(let i=0;i<=n;i++){const p=at(i/n-.5,0);i?g.lineTo(...p):g.moveTo(...p)}g.stroke();
+  const e=at(-.5,0),e2=at(-.47,0),dx=e[0]-e2[0],dy=e[1]-e2[1],q=30/Math.hypot(dx,dy);
+  g.lineWidth=6;g.beginPath();g.moveTo(...e);g.lineTo(e[0]+dx*q,e[1]+dy*q);g.stroke();
+  g.lineWidth=2;
+  for(let i=1;i<8;i++)for(const v of [-.8,.8]){const s=i/8-.5;g.beginPath();g.moveTo(...at(s,0));g.lineTo(...at(Math.min(.49,s+.07),v));g.stroke()}
+}
+let ph=0;
+function drawChains(dt){
+  const {x:g,w,h}=ch,W=Math.min(w-48,420),Hh=h-84,s=1-.3*ease,cx=w/2,cy=h/2+12,wig=lerp(7,1.5,ease);
+  ph+=still?0:dt*lerp(7,1.2,ease);
+  g.fillStyle='#10131b';g.fillRect(0,0,w,h);
+  g.setLineDash([8,8]);g.strokeStyle='#8c97bd';g.lineWidth=2;g.strokeRect(cx-W/2,cy-Hh/2,W,Hh);g.setLineDash([]);
+  g.fillStyle='#a3abbb';g.font='600 14px "Inter Tight",sans-serif';g.textAlign='center';g.fillText('Dashed box = size when it was hot',cx,cy-Hh/2-12);
+  const rows=9,sw=W*s,sh=Hh*s;g.lineWidth=7;g.lineCap=g.lineJoin='round';
+  for(let r=0;r<rows;r++){
+    g.strokeStyle=`hsl(${lerp(22,190,ease)+r*4} 80% ${58+r%2*8}%)`;g.beginPath();
+    const y0=cy-sh/2+sh*(r+.5)/rows;
+    for(let i=0;i<=30;i++){const x=cx-sw/2+8+(sw-16)*i/30,y=y0+Math.sin(ph+i*.8+r*1.9)*wig+Math.sin(ph*1.4+i*1.7+r)*wig*.4;i?g.lineTo(x,y):g.moveTo(x,y)}
+    g.stroke();
+  }
+  if(ease>.08){g.fillStyle='#fff';const m=(W-sw)/2;
+    for(const d of [-1,1]){const x=cx+d*(sw/2+m*.35),z=Math.min(13,m*.4);g.beginPath();g.moveTo(x,cy);g.lineTo(x+d*z,cy-z);g.lineTo(x+d*z,cy+z);g.fill()}}
+}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  ease=still?cold():ease+(cold()-ease)*Math.min(1,dt*5);
+  tick3d(dt);if(leaf.w)drawLeaf();if(ch.w)drawChains(dt);requestAnimationFrame(loop);
+}
+function start(d){setT(d?.T??60);requestAnimationFrame(loop)}
+const hotApi=window.claude?.hot;
+hotApi?.snapshot?.(()=>({T}));
+hotApi?.ready?hotApi.ready(start):start(hotApi?.data??{});
+}
+</script>
+</body>
+</html>

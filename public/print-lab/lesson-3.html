@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3: Flow</title>
+<meta name="description" content="A kid-friendly 3D printing lesson about flow rate. A 3D nozzle fills in a square line by line while you drag a flow slider: too little leaves gaps, just right is smooth, too much makes ridges and blobs. A toothpaste tube and a cut-open side view explain why. Bright, playful science explainer, like an interactive museum exhibit.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#0b0d13,#eef1fa);--soft:light-dark(#f1f4fb,#1a1f2e);--muted:light-dark(#4a5170,#aab2cc);--band:#0b0d13;--hot:#ff5a36;--cool:#4cc9f0;--good:#3ddc97}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3{font-family:"Inter Tight",sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,40px)}
+p{margin:0 0 .8em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:28px 0 0}
+.tag{display:inline-block;background:rgba(255,255,255,.12);border-radius:99px;padding:4px 14px;font-weight:600;font-size:14px;margin-bottom:12px}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero p{color:#a3abbb;font-size:18px}
+#scene{position:relative;height:clamp(360px,58vh,560px);margin-top:8px;cursor:grab;touch-action:pan-y}
+#scene canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;top:12px;max-width:min(360px,80%);background:#fff;color:#0b0d13;border-radius:16px;padding:12px 16px;font-weight:600;line-height:1.3}
+#status::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot,var(--good));margin-right:8px;vertical-align:-1px}
+#bump{position:absolute;left:14px;bottom:12px;background:var(--hot);color:#1d0600;font:600 16px "Inter Tight",sans-serif;border-radius:12px;padding:6px 12px;opacity:0}
+.hint{position:absolute;right:14px;bottom:16px;color:#a3abbb;font-size:14px}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Lesson 3 of 8</span>
+    <h1>How much plastic is enough?</h1>
+    <p>Your printer fills in a shape by drawing lines side by side. Flow is how much plastic it pushes out. Move the slider while it prints. Each new line uses your new number!</p>
+  </div>
+  <div id="scene">
+    <div id="status" aria-live="polite">Just right! The lines touch and the top is smooth.</div>
+    <div id="bump">Scrape! Plastic in the way.</div>
+    <div class="hint">Drag to spin</div>
+  </div>
+</header>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+.canvasbox{background:var(--soft);border-radius:24px;overflow:hidden}
+.canvasbox canvas{display:block;width:100%;height:300px}
+.cap{font-weight:600;font-size:16px;padding:12px 16px 14px;margin:0;max-width:none}
+.big{font-size:20px;font-weight:600}
+</style>
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>It works like toothpaste</h2>
+      <p class="big">Squeeze a tube while you move it along. You get a stripe.</p>
+      <p class="big">Squeeze too softly and the stripe is thin and broken. Squeeze too hard and it gets fat and lumpy.</p>
+      <p>Your printer has the same two jobs. It has to move, and it has to squeeze. The squeeze must match the move.</p>
+    </div>
+    <div class="canvasbox">
+      <canvas id="paste" role="img" aria-label="A toothpaste tube leaving a stripe that gets fatter as flow goes up"></canvas>
+      <p class="cap" id="pastecap"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zoom{background:var(--soft)}
+.zoom .canvasbox{background:#10131b;color:#fff}
+</style>
+<section class="zoom">
+  <div class="wrap two">
+    <div class="canvasbox">
+      <canvas id="cut" role="img" aria-label="Side view of plastic lines sitting in their parking spots"></canvas>
+      <p class="cap" id="cutcap"></p>
+    </div>
+    <div>
+      <h2>Cut it open and look inside</h2>
+      <p class="big">Think of each line as a car with its own parking spot.</p>
+      <p>Too small, and there is empty space next to it. The lines don't touch, so they can't stick to each other. The print is weak.</p>
+      <p>Too big, and it won't fit. The extra plastic has nowhere to go but up. That makes bumps.</p>
+      <p><b>Big idea:</b> what goes in must come out. Push in just 1 mm of filament and you get a line almost 3 cm long! The line is long because it is so skinny.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zones{display:grid;gap:14px;margin-top:20px}
+.zone{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;padding:16px 20px;border-radius:20px;color:#0b0d13}
+.zone b{font:600 22px "Inter Tight",sans-serif}
+.zone p{margin:0}
+.z1,.p1{background:#cdeffb}.z2,.p2{background:#c8f5e0}.z3,.p3{background:#ffd5c9}
+@media(max-width:520px){.zone{grid-template-columns:1fr;gap:4px}}
+</style>
+<section>
+  <div class="wrap">
+    <h2>What did you see?</h2>
+    <div class="zones">
+      <div class="zone z1"><b>Too little</b><p>There are gaps between the lines. You can see right through. The print breaks easily.</p></div>
+      <div class="zone z2"><b>Just right</b><p>The lines touch and stick together. The top feels smooth.</p></div>
+      <div class="zone z3"><b>Too much</b><p>Extra plastic piles up in ridges and blobs. The nozzle scrapes through it. Parts come out too big to fit together.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.try{background:var(--band);color:#fff}
+.try p{color:#a3abbb}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:22px 0 30px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:rgba(255,255,255,.08);border-radius:20px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 20px "Inter Tight",sans-serif;margin-bottom:10px}
+.ranges{display:grid;gap:12px;margin-bottom:18px}
+.r{display:grid;grid-template-columns:280px minmax(0,1fr);gap:12px;align-items:center}
+.r span{font-weight:600}
+.r b{color:var(--good)}
+.bar{position:relative;height:24px;border-radius:10px;background:rgba(255,255,255,.08)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--good)}
+.try .small{font-size:15px;color:#a3abbb}
+@media(max-width:620px){.r{grid-template-columns:1fr;gap:4px}}
+</style>
+<section class="try">
+  <div class="wrap">
+    <h2>Try it on your printer</h2>
+    <p>Do the temperature test from Lesson 1 first. Heat changes how plastic flows, so get that number before this one.</p>
+    <ol class="steps">
+      <li>Open Bambu Studio. Click <b>Calibration</b>, then <b>Flow rate</b>.</li>
+      <li>Pick your filament and print the test. It makes a set of small tiles. Each one uses a different flow.</li>
+      <li>Let them cool. Rub your finger over the top of each tile. Look for gaps and bumps.</li>
+      <li>Pick the smoothest tile. Tell Bambu Studio which one won, and save it for that filament.</li>
+    </ol>
+    <h3>Good places to start</h3>
+    <div class="ranges" id="ranges"></div>
+    <p class="small">Why is foamy LW-PLA so low? It puffs up like popcorn when it gets hot. So you push out less and let it grow. The hotter it is, the more it puffs. (Some LW-PLA is already puffed when you buy it. That kind stays close to 100%.)</p>
+    <p class="small">Bambu Studio may show flow as a decimal. 0.98 is the same as 98%.</p>
+  </div>
+</section>
+
+<style>
+.ctrl{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid light-dark(#dde2f0,#2a3146);padding:10px 0}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.temp{font:600 34px/1 "Inter Tight",sans-serif;min-width:96px}
+.temp small{display:block;font:600 14px "Inter Tight",sans-serif;color:var(--muted);margin-top:4px}
+.ctrl label{font-weight:600;font-size:15px}
+input[type=range]{display:block;width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 42%,var(--good) 58%,var(--hot))}
+input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 42%,var(--good) 58%,var(--hot))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]:focus-visible{outline:3px solid var(--cool);border-radius:8px}
+.presets{display:flex;gap:8px}
+.presets button{flex:0 1 auto;font:600 15px "Inter Tight",sans-serif;min-height:44px;padding:0 14px;border-radius:99px;border:0;cursor:pointer;color:#0b0d13}
+.presets button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:520px){.crow{gap:10px}.temp{font-size:28px;min-width:76px}.presets{gap:6px}.presets button{padding:0 9px;font-size:14px}}
+/* iPad and laptop */
+@media(min-width:760px){
+body{font-size:19px}.big{font-size:22px}.hero p{font-size:19px;max-width:82ch}
+#scene{height:clamp(340px,calc(100vh - 335px),640px);height:clamp(340px,calc(100svh - 335px),640px)}
+#status{max-width:460px;font-size:19px}.canvasbox canvas{height:360px}
+@media(min-width:1000px){body{padding-bottom:100px}.crow>div:last-child{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}}
+.presets button{font-size:16px;padding:0 18px;min-height:48px}
+}
+</style>
+<link rel="stylesheet" href="theme.css">
+<div class="ctrl">
+  <div class="wrap crow">
+    <div class="temp"><span id="tc">100</span>%<small>flow</small></div>
+    <div>
+      <label for="t">Flow</label>
+      <input id="t" type="range" min="70" max="130" step="1" value="100">
+      <div class="presets">
+        <button class="p1" data-t="72" type="button">Too little</button>
+        <button class="p2" data-t="100" type="button">Just right</button>
+        <button class="p3" data-t="128" type="button">Too much</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const noise=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let F=100,restart=()=>{},touched=()=>{};
+const less=f=>clamp((97-f)/27,0,1),more=f=>clamp((f-103)/27,0,1);
+let ease=100;                             // smoothed flow for the 2D pictures
+
+$('ranges').innerHTML=[["PLA",95,100],["Color-changing PLA",95,100],["TPU (bendy)",95,105],["LW-PLA (foamy)",45,70]]
+  .map(([n,a,b])=>`<div class="r"><span>${n} <b>${a}–${b}%</b></span><div class="bar"><i style="left:${(a-40)/.7}%;width:${(b-a)/.7}%"></i></div></div>`).join('');
+
+function setF(v){
+  F=clamp(Math.round(+v)||100,70,130);
+  $('t').value=F;$('tc').textContent=F;
+  const [msg,col]=F<85?['Too little! There are big gaps between the lines.','var(--cool)']
+    :F<95?['A bit low. Thin gaps are showing.','var(--cool)']
+    :F<=105?['Just right! The lines touch and the top is smooth.','var(--good)']
+    :F<115?['A bit high. Small ridges are popping up.','#ffb347']
+    :['Too much! Ridges and blobs everywhere.','var(--hot)'];
+  if($('status').textContent!==msg)$('status').textContent=msg;
+  $('status').style.setProperty('--dot',col);
+  const k=F<95?0:F<=105?1:2;
+  $('pastecap').textContent=['Weak squeeze: a thin, broken stripe.','Good squeeze: a neat, even stripe.','Hard squeeze: a fat, lumpy stripe.'][k];
+  $('cutcap').textContent=['Empty space. The lines don’t touch.','A perfect fit. The lines stick together.','Too full! The extra gets pushed up.'][k];
+}
+$('t').addEventListener('input',e=>{setF(e.target.value);touched()});
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>{setF(b.dataset.t);restart()}));
+
+/* ---------- 3D print ---------- */
+const box=$('scene');let gl=null,tick3d=()=>{};
+if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+if(gl){
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445577,.75));
+  const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(2,5,7);scene.add(sun);
+  mesh(new THREE.BoxGeometry(5.6,.2,5.2),mat(0x2a3144,{roughness:.9}),scene,0,-.1);
+
+  const N=11,GAP=.36,L=2,LINE=.65,HOLD=4,HT=.2,END=N*LINE;
+  const green=new THREE.Color(0x3ddc97),orange=new THREE.Color(0xff7a3c);
+  // a line of plastic: a long bar with squished round sides
+  const bead=new THREE.CylinderGeometry(1,1,1,32,1);bead.rotateZ(Math.PI/2);
+  {const p=bead.attributes.position,q=v=>Math.sign(v)*Math.pow(Math.abs(v),.18);
+   for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i),q(p.getY(i)),q(p.getZ(i)));bead.computeVertexNormals()}
+  const round=new THREE.CylinderGeometry(1,1,1,16,1);round.rotateZ(Math.PI/2);
+  const ball=new THREE.SphereGeometry(1,16,12);
+  const rows=[...Array(N)].map((_,i)=>{
+    const m=mat(0x3ddc97),z=(i-(N-1)/2)*GAP;
+    return {m,z,f:100,line:mesh(bead,m,scene,0,0,z),ridge:mesh(round,m,scene,0,0,z-GAP/2),
+      blobs:[0,1,2].map(j=>{const b=mesh(ball,m,scene,0,HT,z);b.userData={at:lerp(-.9,.9,noise(i*3+j+1))*L,r:.6+.6*noise(i*7+j+40)};return b})};
+  });
+
+  const head=new THREE.Group();scene.add(head);
+  mesh(new THREE.ConeGeometry(.2,.42,24),mat(0xd4a64a,{metalness:.5,roughness:.35}),head,0,.21).rotation.x=Math.PI;
+  mesh(new THREE.BoxGeometry(.7,.35,.55),mat(0xe0563a),head,0,.57);
+  mesh(new THREE.BoxGeometry(.62,.4,.52),mat(0xcfd3da),head,0,.95);
+  mesh(new THREE.CylinderGeometry(.05,.05,2.2,10),mat(0x3ddc97),head,0,2.2);
+
+  let t=0,sway=0,spin=0,drag=false,px=0;
+  restart=()=>{t=still?END:0;if(still)rows.forEach(r=>r.f=F)};
+  touched=()=>{if(t>=END)restart()};      // moving the slider after a print is done starts a new one
+  box.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});
+  addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+  addEventListener('pointermove',e=>{if(drag){spin-=(e.clientX-px)*.008;px=e.clientX}});
+  const ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?49:37;cam.updateProjectionMatrix()});
+  ro.observe(box);
+
+  tick3d=dt=>{
+    if(box.getBoundingClientRect().bottom<0)return;
+    if(!still){t+=dt;if(t>END+HOLD)restart()}
+    const n=Math.min(N,Math.floor(t/LINE)),done=n>=N,part=done?1:t/LINE-n;
+    rows.forEach((r,i)=>{
+      const on=i<n||(i===n&&!done);
+      if(i===n)r.f=F;
+      const dir=i%2?-1:1,len=i===n&&!done?Math.max(.02,part*2*L):2*L,cx=dir*(-L+len/2),lo=less(r.f),hi=more(r.f);
+      r.line.visible=on;
+      r.line.scale.set(len,HT/2,GAP*.5*(1.02-.44*lo));r.line.position.set(cx,HT/2,r.z);
+      r.ridge.visible=on&&i>0&&hi>0;
+      r.ridge.scale.set(len,.16*hi+.001,.075+.05*hi);r.ridge.position.set(cx,HT*.93,r.z-GAP/2);
+      for(const b of r.blobs){const u=b.userData;b.visible=on&&hi>.35&&Math.abs(u.at-cx)<len/2;const s=.19*hi*u.r;b.scale.set(s*1.3,s,s);b.position.x=u.at}
+      const age=t-(i+1)*LINE;r.m.color.copy(green).lerp(orange,Math.exp(-Math.max(0,age)/.7)*.8);
+    });
+    const dir=n%2?-1:1,cur=rows[Math.min(n,N-1)],hi=more(F),scrape=!done&&hi>.4&&!still;
+    if(done)head.position.set(L+.2,1.5,cur.z);
+    else head.position.set(lerp(-L,L,part)*dir,HT+(scrape?.03+Math.random()*.05*hi:0),cur.z);
+    $('bump').style.opacity=scrape?1:0;
+    if(!still)sway+=dt;
+    const a=spin+.42+.2*Math.sin(sway*.35),R=6.3;
+    cam.position.set(Math.sin(a)*R,5.4,Math.cos(a)*R);cam.lookAt(0,.45,0);
+    gl.render(scene,cam);
+  };
+}else{
+  const n=document.createElement('p');n.style.cssText='padding:110px 20px 0';n.textContent='The 3D model can’t run in this browser. The toothpaste and the cut-open view below still work.';box.append(n);
+}
+
+/* ---------- 2D pictures ---------- */
+function canvas(id){
+  const el=$(id),o={x:el.getContext('2d'),w:0,h:0,el};
+  o.ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);o.w=el.clientWidth;o.h=el.clientHeight;el.width=o.w*d;el.height=o.h*d;o.x.setTransform(d,0,0,d,0,0)});
+  o.ro.observe(el);return o;
+}
+const paste=canvas('paste'),cut=canvas('cut');
+
+let pt=0;
+function drawPaste(dt){
+  const {x:g,w,h}=paste,lo=less(ease),hi=more(ease),x0=34,x1=w-120,floor=h-58;
+  pt=still?3:(pt+dt)%4.6;
+  const x=lerp(x0,x1,Math.min(1,pt/3)),R=17*(1-.55*lo+.5*hi);
+  g.clearRect(0,0,w,h);
+  g.fillStyle='#8f9bbf';g.fillRect(0,floor,w,8);
+  // stripe: white paste with a mint line on top
+  const each=fn=>{for(let i=0,p=x0;p<=x;p+=3,i++){
+    const wave=Math.sin(i*.28)+.6*Math.sin(i*.61+1);
+    if(lo>.3&&wave<-1.35+lo*.75)continue;
+    fn(p,Math.max(3,R*(1+.03*Math.sin(i*.9)+hi*.3*wave+lo*.14*wave)))}};
+  g.fillStyle='#b9c5e2';each((p,r)=>{g.beginPath();g.arc(p,floor-r,r+2,0,7);g.fill()});
+  g.fillStyle='#ffffff';each((p,r)=>{g.beginPath();g.arc(p,floor-r,r,0,7);g.fill()});
+  g.fillStyle='#3ddc97';each((p,r)=>{g.beginPath();g.arc(p,floor-r*1.25,r*.32,0,7);g.fill()});
+  g.fillStyle='#8f9bbf';g.fillRect(0,floor,w,8);
+  // tube
+  const sq=lerp(4,20,clamp((ease-70)/60,0,1));
+  g.save();g.translate(x,floor-R*2-6);g.rotate(.5);
+  g.fillStyle='#aebbdc';g.fillRect(-10,-20,20,20);
+  g.fillStyle='#ff5a36';g.beginPath();g.moveTo(-14,-20);g.lineTo(14,-20);g.lineTo(30,-46);
+  g.quadraticCurveTo(30-sq,-92,33,-142);g.lineTo(-33,-142);g.quadraticCurveTo(-30+sq,-92,-30,-46);g.fill();
+  g.fillStyle='#c93f20';g.fillRect(-35,-150,70,13);
+  g.fillStyle='#fff';g.beginPath();g.arc(0,-62,9,0,7);g.fill();
+  g.restore();
+}
+
+function drawCut(){
+  const {x:g,w,h}=cut,n=4,W=Math.min(w-48,440),s=W/n,H=s*.62,x0=(w-W)/2,floor=h*.7,lo=less(ease),hi=more(ease);
+  g.fillStyle='#10131b';g.fillRect(0,0,w,h);
+  g.fillStyle='#3a4256';g.fillRect(0,floor,w,14);
+  g.fillStyle='#a3abbb';g.font='600 14px "Inter Tight",sans-serif';g.textAlign='center';
+  g.fillText('The bed',w/2,floor+36);g.fillText('Dashed box = parking spot',w/2,34);
+  const bw=s*(1-.42*lo);
+  // extra plastic squeezed up where two lines meet
+  g.fillStyle='#ff9a5c';
+  if(hi>0)for(let i=0;i<=n;i++){g.beginPath();g.ellipse(x0+i*s,floor-H+4,s*(.13+.2*hi),H*.62*hi+3,0,Math.PI,0);g.fill()}
+  for(let i=0;i<n;i++){
+    const l=x0+(i+.5)*s-bw/2,t=floor-H,b=floor,r=H*lerp(.2,.42,lo);
+    g.fillStyle=i%2?'#3ddc97':'#5fe8ae';g.beginPath();
+    g.moveTo(l+r,t);g.arcTo(l+bw,t,l+bw,b,r);g.arcTo(l+bw,b,l,b,r);g.arcTo(l,b,l,t,r);g.arcTo(l,t,l+bw,t,r);g.fill();
+    g.setLineDash([7,7]);g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x0+i*s,floor-H,s,H);g.setLineDash([]);
+  }
+}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  ease=still?F:ease+(F-ease)*Math.min(1,dt*7);
+  tick3d(dt);if(paste.w)drawPaste(dt);if(cut.w)drawCut();requestAnimationFrame(loop);
+}
+function start(d){setF(d?.F??100);restart();requestAnimationFrame(loop)}
+const hotApi=window.claude?.hot;
+hotApi?.snapshot?.(()=>({F}));
+hotApi?.ready?hotApi.ready(start):start(hotApi?.data??{});
+}
+</script>
+</body>
+</html>

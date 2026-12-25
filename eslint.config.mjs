@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Standalone static sites served as-is (vendored three.js included)
     "public/presentations/**",
+    "public/print-lab/**",
   ]),
 ]);
 
