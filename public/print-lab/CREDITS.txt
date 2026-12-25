@@ -3,4 +3,7 @@ https://sketchfab.com/3d-models/3d-printer-bambu-lab-a1-mini-407fb64c44be4e1888d
 Changed for Print Lab: textures made smaller, meshes sorted into parts.
 
 three.js r128, MIT (vendor/three-LICENSE.txt)
+manifold-3d 3.2.1, Apache-2.0, https://github.com/elalish/manifold (vendor/manifold.js, license in vendor/manifold-LICENSE.txt)
+Changed for Print Lab: two code generators replaced with plain functions.
+
 Inter Tight, SIL Open Font License (vendor/inter-tight-LICENSE.txt)
