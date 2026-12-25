@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5: Sharp corners</title>
+<meta name="description" content="A kid-friendly 3D printing lesson about pressure advance, also called flow dynamics or K value. A 3D nozzle draws nested squares while you drag a slider: corners get blobs when it is off, turn sharp when it is right, and get gaps when it is too high. A ketchup bottle and a squishy spring explain why. Bright, playful science explainer, like an interactive museum exhibit.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#0b0d13,#eef1fa);--soft:light-dark(#f1f4fb,#1a1f2e);--muted:light-dark(#4a5170,#aab2cc);--band:#0b0d13;--hot:#ff5a36;--cool:#4cc9f0;--good:#3ddc97}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3{font-family:"Inter Tight",sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,40px)}
+p{margin:0 0 .8em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:28px 0 0}
+.tag{display:inline-block;background:rgba(255,255,255,.12);border-radius:99px;padding:4px 14px;font-weight:600;font-size:14px;margin-bottom:12px}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero p{color:#a3abbb;font-size:18px}
+#scene{position:relative;height:clamp(360px,58vh,560px);margin-top:8px;cursor:grab;touch-action:pan-y}
+#scene canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;top:12px;max-width:min(360px,80%);background:#fff;color:#0b0d13;border-radius:16px;padding:12px 16px;font-weight:600;line-height:1.3}
+#status::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot,var(--good));margin-right:8px;vertical-align:-1px}
+#bump{position:absolute;left:14px;bottom:12px;background:var(--hot);color:#1d0600;font:600 16px "Inter Tight",sans-serif;border-radius:12px;padding:6px 12px;opacity:0;transition:opacity .15s}
+.hint{position:absolute;right:14px;bottom:16px;color:#a3abbb;font-size:14px}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Lesson 5 of 8</span>
+    <h1>Why are my corners blobby?</h1>
+    <p>The nozzle slows down to turn a corner. But the plastic inside is still being squeezed, so it keeps coming out! Pressure advance fixes that. Move the slider and watch the corners.</p>
+  </div>
+  <div id="scene">
+    <div id="status" aria-live="polite">Just right! The corners are sharp.</div>
+    <div id="bump">Blob!</div>
+    <div class="hint">Drag to spin</div>
+  </div>
+</header>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+.canvasbox{background:var(--soft);border-radius:24px;overflow:hidden}
+.canvasbox canvas{display:block;width:100%;height:300px}
+.cap{font-weight:600;font-size:16px;padding:12px 16px 14px;margin:0;max-width:none}
+.big{font-size:20px;font-weight:600}
+</style>
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>It works like a ketchup bottle</h2>
+      <p class="big">You squeeze a line of ketchup. You get to the end and let go. Splat! A little more still comes out.</p>
+      <p class="big">The trick is to let go a tiny bit <b>early</b>. Then the line ends right where you want it.</p>
+      <p>Pressure advance does this for your printer. It lets go a tiny bit before each corner. Then it pushes a tiny bit extra to get going again.</p>
+    </div>
+    <div class="canvasbox">
+      <canvas id="ketchup" role="img" aria-label="A ketchup bottle drawing a line that ends in a blob, ends neatly, or stops short"></canvas>
+      <p class="cap" id="ketchupcap"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zoom{background:var(--soft)}
+.zoom .canvasbox{background:#10131b;color:#fff}
+</style>
+<section class="zoom">
+  <div class="wrap two">
+    <div class="canvasbox">
+      <canvas id="spring" role="img" aria-label="A spring between the gear and the nozzle, next to two bars that should match"></canvas>
+      <p class="cap" id="springcap"></p>
+    </div>
+    <div>
+      <h2>There's a spring in there</h2>
+      <p class="big">The filament gets squished between the gear and the tiny nozzle hole. It acts like a spring.</p>
+      <p>Push on a spring and it squeezes up first. Let go and it keeps pushing for a moment. So the plastic is always a little late.</p>
+      <p>Watch the two bars. One is how fast the nozzle moves. The other is how fast plastic comes out. <b>Your goal is to make them match.</b></p>
+      <p>Bendy TPU is an even squishier spring. That's why it needs a much bigger number.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zones{display:grid;gap:14px;margin-top:20px}
+.zone{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;padding:16px 20px;border-radius:20px;color:#0b0d13}
+.zone b{font:600 22px "Inter Tight",sans-serif}
+.zone p{margin:0}
+.z1,.p1{background:#cdeffb}.z2,.p2{background:#c8f5e0}.z3,.p3{background:#ffd5c9}
+@media(max-width:520px){.zone{grid-template-columns:1fr;gap:4px}}
+</style>
+<section>
+  <div class="wrap">
+    <h2>What did you see?</h2>
+    <div class="zones">
+      <div class="zone z1"><b>Too low</b><p>The plastic stops too late. Corners get fat and round. The line is thin right after the corner.</p></div>
+      <div class="zone z2"><b>Just right</b><p>The plastic slows down with the nozzle. The line is the same width all the way around.</p></div>
+      <div class="zone z3"><b>Too high</b><p>The plastic stops too soon. Corners get thin or have gaps. The line is fat right after the corner.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.try{background:var(--band);color:#fff}
+.try p{color:#a3abbb}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:22px 0 30px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:rgba(255,255,255,.08);border-radius:20px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 20px "Inter Tight",sans-serif;margin-bottom:10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:0 0 18px}
+.facts div{background:rgba(255,255,255,.08);border-radius:20px;padding:18px}
+.facts b{display:block;font:600 28px/1.1 "Inter Tight",sans-serif;color:var(--good);margin-bottom:6px}
+.try .small{font-size:15px;color:#a3abbb}
+</style>
+<section class="try">
+  <div class="wrap">
+    <h2>Try it on your printer</h2>
+    <p>Bambu calls this <b>Flow Dynamics</b>. The number is called <b>K</b>. Your printer can find K by itself, but you can beat it with your own eyes!</p>
+    <ol class="steps">
+      <li>Open Bambu Studio. Click <b>Calibration</b>, then <b>Flow Dynamics</b>. Pick the manual test.</li>
+      <li>Print the pattern. It draws lots of corners. Each one uses a different K.</li>
+      <li>Look very close. Use a magnifying glass or zoom in with a camera. Find the sharpest corner with no gaps.</li>
+      <li>Type in the K number for that corner. Save it with the name of your filament.</li>
+    </ol>
+    <h3>Good places to start</h3>
+    <div class="facts">
+      <div><b>About 0.02</b>PLA and color-changing PLA</div>
+      <div><b>Much higher</b>TPU. It's squishy, and the test can be tricky. Ask for help with this one.</div>
+      <div><b>Test it</b>LW-PLA. The foam bubbles are squishy too, so there's no one good number.</div>
+    </div>
+    <p class="small">When you send a print, you may see a <b>Flow Dynamics Calibration</b> box. If you check it, the printer does its own test first. That's a good choice when you don't have your own number yet.</p>
+    <p class="small">Do Lessons 1 and 3 first. Heat and flow both change what your corners look like.</p>
+  </div>
+</section>
+
+<style>
+.ctrl{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid light-dark(#dde2f0,#2a3146);padding:10px 0}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.temp{font:600 34px/1 "Inter Tight",sans-serif;min-width:100px}
+.temp small{display:block;font:600 14px "Inter Tight",sans-serif;color:var(--muted);margin-top:4px}
+.ctrl label{font-weight:600;font-size:15px}
+input[type=range]{display:block;width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 42%,var(--good) 58%,var(--hot))}
+input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 42%,var(--good) 58%,var(--hot))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]:focus-visible{outline:3px solid var(--cool);border-radius:8px}
+.presets{display:flex;gap:8px}
+.presets button{flex:0 1 auto;font:600 15px "Inter Tight",sans-serif;min-height:44px;padding:0 14px;border-radius:99px;border:0;cursor:pointer;color:#0b0d13}
+.presets button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:520px){.crow{gap:10px}.temp{font-size:28px;min-width:80px}.presets{gap:6px}.presets button{padding:0 10px;font-size:14px}}
+/* iPad and laptop */
+@media(min-width:760px){
+body{font-size:19px}.big{font-size:22px}.hero p{font-size:19px;max-width:82ch}
+#scene{height:clamp(340px,calc(100vh - 335px),640px);height:clamp(340px,calc(100svh - 335px),640px)}
+#status{max-width:460px;font-size:19px}.canvasbox canvas{height:360px}
+@media(min-width:1000px){body{padding-bottom:100px}.crow>div:last-child{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}}
+.presets button{font-size:16px;padding:0 18px;min-height:48px}
+}
+</style>
+<link rel="stylesheet" href="theme.css">
+<div class="ctrl">
+  <div class="wrap crow">
+    <div class="temp"><span id="tc">0.020</span><small>K number</small></div>
+    <div>
+      <label for="t">Pressure advance</label>
+      <input id="t" type="range" min="0" max="40" step="1" value="20">
+      <div class="presets">
+        <button class="p1" data-t="0" type="button">Off</button>
+        <button class="p2" data-t="20" type="button">Just right</button>
+        <button class="p3" data-t="40" type="button">Too high</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let K=20,restart=()=>{},touched=()=>{};   // K is in thousandths; 20 (0.020) is a perfect match here
+const push=()=>K/20;                      // 0 = off, 1 = perfect, 2 = twice too much
+
+function setK(v){
+  v=Math.round(+v);K=clamp(Number.isFinite(v)?v:20,0,40);
+  $('t').value=K;$('tc').textContent=(K/1000).toFixed(3);
+  const [msg,col]=K<9?['Too low! Fat blobs on the corners.','var(--cool)']
+    :K<16?['A bit low. The corners bulge a little.','var(--cool)']
+    :K<=24?['Just right! The corners are sharp.','var(--good)']
+    :K<32?['A bit high. The corners look thin.','#ffb347']
+    :['Too high! Gaps at the corners.','var(--hot)'];
+  if($('status').textContent!==msg)$('status').textContent=msg;
+  $('status').style.setProperty('--dot',col);
+  const k=K<16?0:K<=24?1:2;
+  $('ketchupcap').textContent=['Let go too late: splat at the end.','Let go at the right time: a neat end.','Let go too soon: the line stops short.'][k];
+  $('springcap').textContent=['The plastic is late. The bars don’t match.','The bars move together. Perfect!','The plastic jumps ahead. The bars don’t match.'][k];
+}
+$('t').addEventListener('input',e=>{setK(e.target.value);touched()});
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>{setK(b.dataset.t);restart()}));
+
+/* ---------- 3D print: nested squares ---------- */
+const box=$('scene');let gl=null,tick3d=()=>{};
+if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+if(gl){
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445577,.8));
+  const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(3,6,5);scene.add(sun);
+  mesh(new THREE.BoxGeometry(5.4,.2,5.4),mat(0x2a3144,{roughness:.9}),scene,0,-.1);
+
+  // the line is made of many flat dots, each as wide as the plastic that came out there
+  const MAX=1400,GAP=.03,HALF=.13,dots=new THREE.InstancedMesh(new THREE.CylinderGeometry(.93,1,.17,20),mat(0xffffff),MAX);
+  dots.frustumCulled=false;scene.add(dots);
+  const M=new THREE.Matrix4(),Q0=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3(),C=new THREE.Color();
+  const green=new THREE.Color(0x3ddc97),orange=new THREE.Color(0xff7a3c);
+  for(let i=0;i<MAX;i++)dots.setColorAt(i,green);
+
+  const head=new THREE.Group();scene.add(head);
+  mesh(new THREE.ConeGeometry(.17,.36,24),mat(0xd4a64a,{metalness:.5,roughness:.35}),head,0,.18).rotation.x=Math.PI;
+  mesh(new THREE.BoxGeometry(.56,.28,.46),mat(0xe0563a),head,0,.48);
+  const coilMat=mat(0x3ddc97),coil=[...Array(6)].map(()=>{const r=mesh(new THREE.TorusGeometry(.17,.045,10,24),coilMat,head);r.rotation.x=Math.PI/2;return r});
+  const gear=mesh(new THREE.CylinderGeometry(.24,.24,.14,10),mat(0xcfd3da,{flatShading:true}),head,0,1.75);gear.rotation.x=Math.PI/2;
+
+  const RINGS=[1.85,1.3,.75],VMAX=3.2,VC=.75,ACC=11,LAG=.1,HOLD=3.2;
+  let ring,side,s,q,since,count,wait,time,ages=[];
+  function reset(){ring=side=s=since=count=wait=time=0;q=VC;ages=[]}
+  function at(r,k,d){const h=RINGS[r];return k===0?[-h+d,h]:k===1?[h,h-d]:k===2?[h-d,-h]:[-h,-h+d]}
+  function advance(dt){                   // one small slice of time
+    const len=RINGS[ring]*2,v=Math.min(VMAX,Math.sqrt(VC*VC+2*ACC*s),Math.sqrt(VC*VC+2*ACC*Math.max(0,len-s)));
+    const slow=Math.sqrt(VC*VC+2*ACC*Math.max(0,len-s))<=v+1e-6,acc=slow?-ACC:v<VMAX-1e-6?ACC:0;
+    // past the perfect number the effect is drawn extra strong so the gaps are easy to see
+    const p=push(),boost=p>1?1+(p-1)*2.4:p;
+    q+=(v+boost*LAG*acc-q)*Math.min(1,dt/LAG);
+    const out=Math.max(0,q);
+    s+=v*dt;since+=v*dt;time+=dt;
+    if(since>=GAP&&count<MAX){
+      since=0;const w=clamp(out/v,0,p>1?1.3:2.6),[x,z]=at(ring,side,Math.min(s,len));
+      if(w>.12){const r=HALF*w;P.set(x,.085,z);S.set(r,1+.25*Math.max(0,w-1),r);M.compose(P,Q0,S);dots.setMatrixAt(count,M);ages[count]=time;count++}
+      edge=w;
+    }
+    if(s>=len){s=0;side++;if(side>3){side=0;ring++;q=VC;if(ring>=RINGS.length){ring=RINGS.length-1;side=3;s=len;wait=1e-6}}}
+  }
+  let edge=1,show=0,sway=0,spin=0,drag=false,px=0;
+  const whole=()=>{for(let i=0;i<6000&&!wait;i++)advance(.004)};
+  restart=()=>{reset();if(still)whole()};
+  touched=()=>{if(wait||still)restart()};
+  reset();
+  box.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});
+  addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+  addEventListener('pointermove',e=>{if(drag){spin-=(e.clientX-px)*.008;px=e.clientX}});
+  const ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?47:36;cam.updateProjectionMatrix()});
+  ro.observe(box);
+
+  tick3d=dt=>{
+    if(box.getBoundingClientRect().bottom<0)return;
+    if(!wait)for(let t=dt;t>0&&!wait;t-=.004)advance(Math.min(t,.004));
+    else if(!still){wait+=dt;time+=dt;if(wait>HOLD)restart()}
+    dots.count=count;
+    for(let i=count-1;i>=0;i--){const a=time-ages[i];dots.setColorAt(i,C.copy(green).lerp(orange,Math.exp(-a/.5)*.85));if(a>4)break}
+    dots.instanceMatrix.needsUpdate=true;dots.instanceColor.needsUpdate=true;
+    const [x,z]=at(ring,side,s);head.position.set(x,wait?1.1:.17,z);
+    const sq=clamp(q/VMAX,0,1),pitch=lerp(.17,.105,sq);
+    coil.forEach((c,i)=>c.position.y=.68+i*pitch);gear.position.y=.68+6*pitch+.16;gear.rotation.y=-time*4;
+    const low=K<16&&edge>1.5,high=K>24&&edge<.6;
+    show=!wait&&!still&&(low||high)?.45:show-dt;
+    if(low||high)$('bump').textContent=low?'Blob! Plastic came out late.':'Gap! It let go too soon.';
+    $('bump').style.opacity=show>0&&!wait?1:0;
+    if(!still)sway+=dt;
+    const a=spin+.35+.15*Math.sin(sway*.35),R=6.6;
+    cam.position.set(Math.sin(a)*R,6.2,Math.cos(a)*R);cam.lookAt(0,.3,0);
+    gl.render(scene,cam);
+  };
+}else{
+  const n=document.createElement('p');n.style.cssText='padding:110px 20px 0';n.textContent='The 3D model can’t run in this browser. The ketchup and the spring below still work.';box.append(n);
+}
+
+/* ---------- 2D pictures ---------- */
+function canvas(id){
+  const el=$(id),o={x:el.getContext('2d'),w:0,h:0,el};
+  o.ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);o.w=el.clientWidth;o.h=el.clientHeight;el.width=o.w*d;el.height=o.h*d;o.x.setTransform(d,0,0,d,0,0)});
+  o.ro.observe(el);return o;
+}
+const kc=canvas('ketchup'),sp=canvas('spring');
+const disc=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
+
+let kt=0;
+function drawKetchup(dt){
+  const {x:g,w,h}=kc,T0=1.7,D=.6,END=T0+D,x0=44,x1=w-72,floor=h-54;
+  kt=still?END+1:(kt+dt)%(END+2);
+  // the bottle rolls to a stop over D seconds; the ketchup fades over D seconds after you let go
+  const drop=T0+D*(1-push()),speed=t=>t<T0?1:Math.max(0,1-(t-T0)/D),flow=t=>t<drop?1:Math.max(0,1-(t-drop)/D);
+  const total=T0+D/2,pos=t=>t<T0?t:t<END?t-(t-T0)**2/(2*D):total;
+  g.clearRect(0,0,w,h);
+  g.fillStyle='#8f9bbf';g.fillRect(0,floor,w,8);
+  g.strokeStyle='#3ddc97';g.lineWidth=4;g.setLineDash([8,7]);g.beginPath();g.moveTo(x1,floor-30);g.lineTo(x1,floor);g.stroke();g.setLineDash([]);
+  g.fillStyle=getComputedStyle(document.body).color;g.font='600 15px "Inter Tight",sans-serif';g.textAlign='center';g.fillText('Stop here',x1-6,h-24);
+  let extra=0;
+  for(let t=0;t<=kt;t+=.012){
+    const v=speed(t),f=flow(t),x=lerp(x0,x1,pos(t)/total);
+    if(v<.3)extra+=Math.max(0,f-v)*.012;
+    const r=11*clamp(f/Math.max(v,.3),0,1.5);
+    if(r>1.5)disc(g,x,floor-r*.75,r,'#d8281c');
+  }
+  if(extra>.02){const r=74*Math.sqrt(extra);g.fillStyle='#d8281c';g.beginPath();g.ellipse(x1,floor,r*1.15,r,0,Math.PI,0);g.fill()}
+  g.fillStyle='#8f9bbf';g.fillRect(0,floor,w,8);
+  // bottle
+  const x=lerp(x0,x1,pos(kt)/total),on=kt<drop,sq=on?13:0,y=floor-Math.max(32,74*Math.sqrt(extra)+8);
+  g.save();g.translate(x,y);
+  g.fillStyle='#fff';g.strokeStyle='#8f9bbf';g.lineWidth=2;g.beginPath();g.moveTo(-4,0);g.lineTo(4,0);g.lineTo(12,-28);g.lineTo(-12,-28);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#e33a2c';g.beginPath();g.moveTo(-14,-28);g.lineTo(14,-28);g.quadraticCurveTo(30,-36,30,-52);
+  g.quadraticCurveTo(30-sq,-82,30,-112);g.lineTo(-30,-112);g.quadraticCurveTo(-30+sq,-82,-30,-52);g.quadraticCurveTo(-30,-36,-14,-28);g.fill();
+  g.fillStyle='#ffd43b';disc(g,0,-78,12,'#ffd43b');
+  if(on){g.fillStyle='#4cc9f0';for(const d of [-1,1]){const a=d*(30-sq/2+3);g.beginPath();g.moveTo(a,-82);g.lineTo(a+d*14,-93);g.lineTo(a+d*14,-71);g.fill()}}
+  g.fillStyle=getComputedStyle(document.body).color;g.font='600 18px "Inter Tight",sans-serif';g.fillText(on?'Squeeze!':'Let go',clamp(0,44-x,w-44-x),-122);
+  g.restore();
+}
+
+let ct=0,sq2=1;
+function drawSpring(dt){
+  const {x:g,w,h}=sp,TAU=.24,A=2.4,PER=3.2;
+  const f=t=>t<1.2?[1,0]:t<1.2+.75/A?[1-(t-1.2)*A,-A]:t<1.75?[.25,0]:t<1.75+.75/A?[.25+(t-1.75)*A,A]:[1,0];
+  let v=1;
+  if(!still)for(let r=dt;r>0;r-=.01){const d=Math.min(r,.01);ct=(ct+d)%PER;const [a,b]=f(ct);v=a;sq2+=(a+push()*TAU*b-sq2)*d/TAU}
+  v=still?.25:f(ct)[0];if(still)sq2=clamp(.25+.5*(1-push()),0,1);
+  const out=clamp(sq2,0,1.5),turn=v<.95;
+  g.fillStyle='#10131b';g.fillRect(0,0,w,h);
+  // gear, spring and nozzle
+  const cx=w*.25,top=74,noz=h-92,press=clamp(sq2,0,1.3),gy=top+press*22;
+  g.fillStyle='#222734';g.fillRect(cx-30,top-10,60,noz-top+10);
+  g.strokeStyle='#3ddc97';g.lineWidth=7;g.lineCap=g.lineJoin='round';g.beginPath();
+  for(let i=0;i<=12;i++){const y=lerp(gy+12,noz-6,i/12),x=cx+(i===0||i===12?0:i%2?19:-19);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  g.fillStyle='#cfd3da';g.fillRect(cx-30,gy-4,60,14);
+  g.fillStyle='#d4a64a';g.beginPath();g.moveTo(cx-34,noz);g.lineTo(cx+34,noz);g.lineTo(cx+8,noz+34);g.lineTo(cx-8,noz+34);g.fill();
+  g.fillStyle='#ff8a3c';const dw=2+11*out;g.fillRect(cx-dw/2,noz+34,dw,24);
+  g.fillStyle='#a3abbb';g.font='600 14px "Inter Tight",sans-serif';g.textAlign='center';g.fillText('Gear pushes',cx,h*.12);
+  // two bars that should match
+  const bx=w*.5,bw=Math.min(74,w*.17),gap=Math.min(28,w*.06),base=h-64,full=h-160,off=Math.abs(out-v)>.16;
+  [[v,'#4cc9f0','Nozzle','moves'],[out,off?'#ff5a36':'#3ddc97','Plastic','comes out']].forEach(([k,c,a,b],i)=>{
+    const x=bx+i*(bw+gap);
+    g.fillStyle='#222734';g.fillRect(x,base-full*1.12,bw,full*1.12);
+    const t=Math.min(full*1.12,full*k);g.fillStyle=c;g.fillRect(x,base-t,bw,t);
+    g.fillStyle='#fff';g.fillText(a,x+bw/2,base+20);g.fillText(b,x+bw/2,base+38);
+  });
+  g.font='600 18px "Inter Tight",sans-serif';g.fillStyle=turn?'#ffd43b':'#a3abbb';g.fillText(turn?'Corner!':'Straight line',bx+bw+gap/2,h*.12);
+}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  tick3d(dt);if(kc.w)drawKetchup(dt);if(sp.w)drawSpring(dt);requestAnimationFrame(loop);
+}
+function start(d){setK(d?.K??20);restart();requestAnimationFrame(loop)}
+const hotApi=window.claude?.hot;
+hotApi?.snapshot?.(()=>({K}));
+hotApi?.ready?hotApi.ready(start):start(hotApi?.data??{});
+}
+</script>
+</body>
+</html>

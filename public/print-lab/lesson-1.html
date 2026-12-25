@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: Nozzle temperature</title>
+<meta name="description" content="A kid-friendly 3D printing lesson about nozzle temperature. A 3D model of a printer nozzle draws a line of plastic while you drag a temperature slider, so you can see it come out gappy when cold and drippy when hot. A honey drip animation and a zoomed-in view of wiggling plastic chains explain why. Bright, playful science explainer, like an interactive science museum exhibit.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#0b0d13,#eef1fa);--soft:light-dark(#f1f4fb,#1a1f2e);--muted:light-dark(#4a5170,#aab2cc);--band:#0b0d13;--hot:#ff5a36;--cool:#4cc9f0;--good:#3ddc97;--honey:#f2a516}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3{font-family:"Inter Tight",sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,40px)}
+p{margin:0 0 .8em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:28px 0 0}
+.tag{display:inline-block;background:rgba(255,255,255,.12);border-radius:99px;padding:4px 14px;font-weight:600;font-size:14px;margin-bottom:12px}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero p{color:#a3abbb;font-size:18px}
+#scene{position:relative;height:clamp(340px,58vh,560px);margin-top:8px;cursor:grab;touch-action:pan-y}
+#scene canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;top:12px;max-width:min(360px,80%);background:#fff;color:#0b0d13;border-radius:16px;padding:12px 16px;font-weight:600;font-size:17px;line-height:1.3;box-shadow:0 6px 20px rgba(0,0,0,.25);border-left:8px solid var(--good)}
+#click{position:absolute;right:14px;top:14px;background:var(--cool);color:#0b0d13;font-family:"Inter Tight",sans-serif;font-weight:700;border-radius:12px;padding:6px 12px;opacity:0;transition:opacity .2s}
+.hint{position:absolute;right:14px;bottom:12px;color:#a3abbb;font-size:14px}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Lesson 1 of 8</span>
+    <h1>How hot should the nozzle be?</h1>
+    <p>Your printer melts plastic and squeezes it out of a tiny hole called the nozzle. Slide the temperature at the bottom of the screen. Watch what the line of plastic does.</p>
+  </div>
+  <div id="scene">
+    <div id="status">Just right! The plastic flows smooth and steady.</div>
+    <div id="click">click… click… the motor is slipping!</div>
+    <div class="hint">Drag to spin</div>
+  </div>
+</header>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+.canvasbox{background:var(--soft);border-radius:24px;overflow:hidden}
+.canvasbox canvas{display:block;width:100%;height:340px}
+.scale{display:flex;justify-content:space-between;font-weight:600;font-size:15px;padding:10px 16px 14px;color:var(--muted)}
+.meter{position:relative;height:12px;margin:0 16px;border-radius:99px;background:linear-gradient(90deg,#8a5a10,var(--honey),#ffd36b)}
+.meter i{position:absolute;top:-6px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;border:4px solid var(--ink);transition:left .15s}
+.big{font-size:20px;font-weight:600}
+</style>
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>It works just like honey</h2>
+      <p class="big">Honey from the fridge is thick. It barely moves.</p>
+      <p class="big">Warm honey runs fast and drips everywhere.</p>
+      <p>Melted plastic is the same. Cold plastic is too thick to push through the tiny nozzle. Hot plastic is runny. Too runny, and it drips out when it shouldn't.</p>
+      <p>The same slider controls the honey. Try it!</p>
+    </div>
+    <div class="canvasbox">
+      <canvas id="honey"></canvas>
+      <div class="meter"><i id="hm"></i></div>
+      <div class="scale"><span>Thick like fridge honey</span><span>Runny like warm honey</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.zoom{background:var(--soft)}
+.zoom .canvasbox{background:#10131b}
+#chainsLabel{color:#fff;font-weight:600;padding:12px 16px 14px;font-size:16px}
+</style>
+<section class="zoom">
+  <div class="wrap two">
+    <div class="canvasbox">
+      <canvas id="chains"></canvas>
+      <div id="chainsLabel">Chains are wiggling and sliding.</div>
+    </div>
+    <div>
+      <h2>Zoom way, way in</h2>
+      <p class="big">Plastic is made of super long chains. Think of a big bowl of spaghetti.</p>
+      <p>When the plastic is cold, the chains are stuck together. Nothing slides.</p>
+      <p>Heat makes the chains wiggle. Wiggly chains slide past each other. That sliding is what we call <b>flowing</b>.</p>
+      <p>So the nozzle temperature is really a wiggle knob. You want just enough wiggle.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zones{display:grid;gap:14px;margin-top:20px}
+.zone{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center;padding:16px 20px;border-radius:20px;color:#0b0d13}
+.zone b{font-family:"Inter Tight",sans-serif;font-size:22px}
+.zone p{margin:0}
+.z1{background:#cdeffb}.z2{background:#c8f5e0}.z3{background:#ffd5c9}
+@media(max-width:520px){.zone{grid-template-columns:1fr;gap:4px}}
+</style>
+<section>
+  <div class="wrap">
+    <h2>What did you see?</h2>
+    <div class="zones">
+      <div class="zone z1"><b>Too cold</b><p>The chains are stuck. The plastic is too thick. The line gets thin and has gaps. You might hear the motor click.</p></div>
+      <div class="zone z2"><b>Just right</b><p>The chains slide easily. The line is smooth, even and strong.</p></div>
+      <div class="zone z3"><b>Too hot</b><p>The chains slide too easily. The plastic drips and leaves thin strings, like cheese on a pizza slice.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.try{background:var(--band);color:#fff}
+.try p{color:#a3abbb}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:22px 0 30px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:rgba(255,255,255,.08);border-radius:20px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--good);color:#0b0d13;font-family:"Inter Tight",sans-serif;font-weight:700;font-size:20px;margin-bottom:10px}
+.ranges{display:grid;gap:10px}
+.r{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.r span{font-weight:600}
+.bar{position:relative;height:30px;border-radius:10px;background:rgba(255,255,255,.08)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:10px;background:linear-gradient(90deg,var(--cool),var(--good),var(--hot));display:flex;align-items:center;justify-content:center;color:#0b0d13;font-weight:600;font-size:14px;white-space:nowrap}
+.small{font-size:14px;color:#a3abbb;margin-top:12px}
+@media(max-width:520px){.r{grid-template-columns:1fr;gap:4px}}
+</style>
+<section class="try">
+  <div class="wrap">
+    <h2>Try it on your printer</h2>
+    <p>Your printer can make a test tower. Each floor of the tower prints at a different temperature.</p>
+    <ol class="steps">
+      <li>Open Bambu Studio. Click <b>Calibration</b>, then <b>Temperature</b>.</li>
+      <li>Pick your filament and print the tower.</li>
+      <li>Look at each floor. Which one is smooth with almost no strings?</li>
+      <li>That floor's temperature is your number. Write it on the spool!</li>
+    </ol>
+    <h3>Good places to start</h3>
+    <div class="ranges" id="ranges"></div>
+    <p class="small">These are common starting ranges. Always check the label on your spool too.</p>
+  </div>
+</section>
+
+<style>
+.ctrl{position:fixed;left:0;right:0;bottom:0;z-index:5;background:light-dark(rgba(255,255,255,.96),rgba(16,19,28,.96));border-top:1px solid light-dark(#dde2f0,#2a3146);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.temp{font-family:"Inter Tight",sans-serif;font-weight:700;font-size:34px;line-height:1;min-width:120px}
+.temp small{display:block;font-family:"Inter Tight",sans-serif;font-size:14px;font-weight:600;color:var(--muted)}
+input[type=range]{width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 40%,var(--good) 70%,var(--hot))}
+input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 40%,var(--good) 70%,var(--hot))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]:focus-visible{outline:3px solid var(--cool);outline-offset:4px;border-radius:8px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.presets button{font:600 15px "Inter Tight",sans-serif;min-height:40px;padding:0 14px;border-radius:99px;border:0;cursor:pointer;color:#0b0d13}
+.presets button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.p1{background:#cdeffb}.p2{background:#c8f5e0}.p3{background:#ffd5c9}
+/* iPad and laptop */
+@media(min-width:760px){
+body{font-size:19px}.big{font-size:22px}.hero p{font-size:19px;max-width:82ch}
+#scene{height:clamp(340px,calc(100vh - 335px),640px);height:clamp(340px,calc(100svh - 335px),640px)}
+#status{max-width:460px;font-size:19px}.canvasbox canvas{height:360px}
+@media(min-width:1000px){body{padding-bottom:100px}.crow>div:last-child{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}}
+.presets{margin:0;flex-wrap:nowrap}.presets button{font-size:16px;padding:0 18px;min-height:48px}
+}
+</style>
+<link rel="stylesheet" href="theme.css">
+<div class="ctrl">
+  <div class="wrap">
+    <div class="crow">
+      <div class="temp"><span id="tc">210</span>°C<small id="tf">410°F</small></div>
+      <div>
+        <label for="t" style="font-weight:600;font-size:15px">Nozzle temperature</label>
+        <input id="t" type="range" min="150" max="260" step="1" value="210" aria-label="Nozzle temperature in degrees Celsius">
+        <div class="presets">
+          <button class="p1" data-t="160" type="button">Too cold</button>
+          <button class="p2" data-t="210" type="button">Just right</button>
+          <button class="p3" data-t="255" type="button">Too hot</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+let T=210;
+const slider=document.getElementById('t');
+const tc=document.getElementById('tc'),tf=document.getElementById('tf');
+const statusEl=document.getElementById('status'),clickEl=document.getElementById('click');
+const hm=document.getElementById('hm'),chainsLabel=document.getElementById('chainsLabel');
+const fluid=()=>clamp((T-150)/110,0,1);
+const coldAmt=()=>clamp((185-T)/25,0,1);
+const hotAmt=()=>clamp((T-228)/27,0,1);
+
+/* ranges */
+const ranges=[["PLA",190,230],["Color-changing PLA",190,220],["TPU (bendy)",220,240],["LW-PLA (foamy)",200,250]];
+document.getElementById('ranges').innerHTML=ranges.map(([n,a,b])=>{
+  const l=(a-150)/110*100,w=(b-a)/110*100;
+  return `<div class="r"><span>${n}</span><div class="bar"><i style="left:${l}%;width:${w}%">${a}–${b}°C</i></div></div>`;
+}).join('');
+
+function setT(v,clear){
+  T=clamp(Math.round(+v),150,260);
+  slider.value=T;tc.textContent=T;tf.textContent=Math.round(T*9/5+32)+'°F';
+  let msg,col;
+  if(T<165){msg='Way too cold. The plastic is like cold clay. The motor can’t push it out.';col='var(--cool)'}
+  else if(T<185){msg='A bit cold. The line comes out thin with gaps.';col='var(--cool)'}
+  else if(T<228){msg='Just right! The plastic flows smooth and steady.';col='var(--good)'}
+  else if(T<245){msg='A bit hot. The line is getting blobby.';col='#ffb347'}
+  else{msg='Way too hot! It drips and leaves strings.';col='var(--hot)'}
+  statusEl.textContent=msg;statusEl.style.borderLeftColor=col;
+  hm.style.left=(fluid()*100)+'%';
+  const f=fluid();
+  chainsLabel.textContent=f<.25?'Cold: the chains are stuck together.':f<.75?'Warm: the chains wiggle and slide.':'Very hot: the chains slide around like crazy.';
+  if(clear&&window.resetPrint)window.resetPrint();
+}
+slider.addEventListener('input',e=>setT(e.target.value));
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>setT(b.dataset.t,true)));
+
+/* ---------- 3D printer scene ---------- */
+const wrap=document.getElementById('scene');
+let renderer=null;
+if(window.THREE){
+  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){renderer=null}
+}
+let tick3d=()=>{};
+if(renderer){
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  wrap.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(35,1,.1,100);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x334466,.95));
+  const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(4,8,5);scene.add(sun);
+
+  const bed=new THREE.Mesh(new THREE.BoxGeometry(6.4,.2,4),new THREE.MeshStandardMaterial({color:0x2c3242,roughness:.85}));
+  bed.position.y=-.1;scene.add(bed);
+  const grid=new THREE.GridHelper(4,8,0x4d5770,0x3b4357);grid.scale.set(1.6,1,1);grid.position.y=.002;scene.add(grid);
+
+  const pla=new THREE.MeshStandardMaterial({color:0x3ddc97,roughness:.45});
+  const head=new THREE.Group();scene.add(head);
+  const heatMat=new THREE.MeshStandardMaterial({color:0x8a8f99,metalness:.4,roughness:.45,emissive:0xff3b1f,emissiveIntensity:0});
+  const block=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.7),heatMat);block.position.y=.85;head.add(block);
+  const brass=new THREE.MeshStandardMaterial({color:0xd4a64a,metalness:.8,roughness:.3,emissive:0xff5a1f,emissiveIntensity:0});
+  const noz=new THREE.Mesh(new THREE.ConeGeometry(.22,.45,24),brass);noz.rotation.x=Math.PI;noz.position.y=.4;head.add(noz);
+  const sink=new THREE.Mesh(new THREE.BoxGeometry(.8,.6,.7),new THREE.MeshStandardMaterial({color:0xcfd3da,metalness:.6,roughness:.5}));sink.position.y=1.45;head.add(sink);
+  const fan=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.04,24),new THREE.MeshStandardMaterial({color:0x222222}));fan.rotation.x=Math.PI/2;fan.position.set(0,1.45,.37);head.add(fan);
+  const fil=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.5,12),pla);fil.position.y=3;head.add(fil);
+
+  const MAX=3000;
+  const dots=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),pla,MAX);
+  dots.count=0;scene.add(dots);
+  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3();
+  function addDot(x,y,z,r){if(dots.count>=MAX)return;P.set(x,y,z);S.set(r,r,r);M.compose(P,Q,S);dots.setMatrixAt(dots.count++,M);dots.instanceMatrix.needsUpdate=true}
+
+  const drips=[];const dripGeo=new THREE.SphereGeometry(1,8,6);
+  const ROWS=9,Z0=-1.6,DZ=.4,XL=2.8;
+  let row=0,dir=1,x=-XL,z=Z0,mode='print',travel=0,pause=0,lastPlace=0;
+  window.resetPrint=()=>{dots.count=0;dots.instanceMatrix.needsUpdate=true;row=0;dir=1;x=-XL;z=Z0;mode='print';pause=0;drips.forEach(d=>scene.remove(d.m));drips.length=0};
+
+  let ang=.65,dragging=false,lastX=0;
+  wrap.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;wrap.style.cursor='grabbing'});
+  addEventListener('pointerup',()=>{dragging=false;wrap.style.cursor='grab'});
+  addEventListener('pointermove',e=>{if(!dragging)return;ang-=(e.clientX-lastX)*.008;lastX=e.clientX});
+
+  const ro3=new ResizeObserver(()=>{const w=wrap.clientWidth,h=wrap.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?48:35;cam.updateProjectionMatrix()});
+  ro3.observe(wrap);
+
+  tick3d=(dt)=>{
+    const f=fluid(),c=coldAmt(),h=hotAmt();
+    heatMat.emissiveIntensity=lerp(0,.9,f);brass.emissiveIntensity=lerp(0,.35,f);
+    clickEl.style.opacity=T<165?1:0;
+    const speed=1.5;
+    if(pause>0){pause-=dt;if(pause<=0)window.resetPrint()}
+    else if(mode==='print'){
+      x+=dir*speed*dt;
+      lastPlace+=speed*dt;
+      if(lastPlace>.045){
+        lastPlace=0;
+        if(Math.random()>c*.92){
+          const r=.07*(1-.55*c)+.035*h*(.4+Math.random());
+          addDot(x,r*.8,z+(Math.random()-.5)*.02*h,r);
+        }
+      }
+      if((dir>0&&x>=XL)||(dir<0&&x<=-XL)){
+        x=clamp(x,-XL,XL);row++;
+        if(row>=ROWS){pause=1.5}else{mode='travel';travel=0}
+      }
+    }else{
+      travel+=speed*dt;z=Z0+(row-1)*DZ+Math.min(travel,DZ);
+      if(h>0&&Math.random()<h)addDot(x+(Math.random()-.5)*.05,.12+Math.random()*.03,z,.012);
+      if(travel>=DZ){z=Z0+row*DZ;mode='print';dir=-dir}
+    }
+    if(h>0&&Math.random()<h*2.2*dt){
+      const m=new THREE.Mesh(dripGeo,pla);const r=.05+.05*Math.random();m.scale.set(r,r*1.4,r);
+      m.position.set(x,.15,z);scene.add(m);drips.push({m,v:0,r});
+    }
+    for(let i=drips.length-1;i>=0;i--){const d=drips[i];d.v+=6*dt;d.m.position.y-=d.v*dt;
+      if(d.m.position.y<=d.r){addDot(d.m.position.x,d.r*.6,d.m.position.z,d.r*1.1);scene.remove(d.m);drips.splice(i,1)}}
+    const shake=T<165?(Math.random()-.5)*.03:0;
+    head.position.set(x+shake,0,z);
+    if(!dragging)ang+=dt*.05;
+    const R=9;cam.position.set(Math.sin(ang)*R,4.6,Math.cos(ang)*R);cam.lookAt(0,.7,0);
+    renderer.render(scene,cam);
+  };
+}else{
+  const n=document.createElement('p');n.style.cssText='color:#a3abbb;padding:20px';n.textContent='The 3D printer model needs WebGL, which this browser has turned off. The honey and spaghetti demos below still work.';wrap.appendChild(n);
+}
+
+/* ---------- honey ---------- */
+const hc=document.getElementById('honey'),hx=hc.getContext('2d');
+let HW=0,HH=0,dpr=1;
+function sizeCanvas(cv){dpr=Math.min(devicePixelRatio,2);const w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;return[w,h]}
+const roH=new ResizeObserver(()=>{[HW,HH]=sizeCanvas(hc)});roH.observe(hc);
+const hdrops=[];let since=0,hang=4,pool=0;
+function drawHoney(dt){
+  const ctx=hx,f=fluid();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,HW,HH);
+  const cx=HW/2,top=70,jarTop=HH-110,jarW=Math.min(200,HW*.5);
+  const v=25+260*f,w=lerp(18,7,f);
+  since+=dt;hang=Math.min(hang+dt*lerp(3,30,f),w*1.1);
+  const gap=(w*.8/v)*(1+7*(1-f)**2);
+  if(since>gap&&hang>=w*.6){since=0;hdrops.push({y:top+8,r:w/2});hang=Math.max(3,hang*.5)}
+  ctx.fillStyle='#f2a516';
+  for(let i=hdrops.length-1;i>=0;i--){const d=hdrops[i];d.y+=v*dt;
+    if(d.y>jarTop+40-pool){hdrops.splice(i,1);pool=Math.min(pool+.12*f+.03,60);continue}
+    ctx.beginPath();ctx.ellipse(cx,d.y,d.r,d.r*lerp(1.3,2.2,f),0,0,7);ctx.fill()}
+  ctx.beginPath();ctx.ellipse(cx,top+8,hang*.55,hang*.8,0,0,7);ctx.fill();
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('color-scheme').includes('dark')?'#9aa3bd':'#9aa3bd';
+  ctx.beginPath();ctx.ellipse(cx-10,top-6,46,16,-.12,0,7);ctx.fill();
+  ctx.fillRect(cx-160,top-12,110,10);
+  ctx.fillStyle='#f2a516';ctx.beginPath();ctx.ellipse(cx-10,top-8,36,10,-.12,0,7);ctx.fill();
+  const jx=cx-jarW/2,jb=HH-30;
+  ctx.fillStyle='rgba(242,165,22,.9)';ctx.fillRect(jx+6,jb-20-pool,jarW-12,20+pool);
+  ctx.strokeStyle='#7d87a6';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(jx,jarTop);ctx.lineTo(jx,jb);ctx.lineTo(jx+jarW,jb);ctx.lineTo(jx+jarW,jarTop);ctx.stroke();
+  if(pool>=60)pool=0;
+  ctx.fillStyle='#7d87a6';ctx.font='600 15px "Inter Tight",sans-serif';ctx.textAlign='center';
+  ctx.fillText(f<.25?'Barely dripping…':f<.75?'Dripping nicely':'Pouring out fast!',cx,HH-8);
+}
+
+/* ---------- chains ---------- */
+const cc=document.getElementById('chains'),cx2=cc.getContext('2d');
+let CW=0,CH=0;
+const roC=new ResizeObserver(()=>{[CW,CH]=sizeCanvas(cc);if(!chains.length)makeChains()});
+const chains=[];
+function makeChains(){for(let i=0;i<14;i++)chains.push({bx:Math.random()*CW,by:30+Math.random()*(CH-60),ph:Math.random()*6,sp:.6+Math.random()*.8,hue:140+Math.random()*40,tilt:(Math.random()-.5)*.8})}
+roC.observe(cc);
+function drawChains(dt){
+  const ctx=cx2,f=fluid();ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle=`rgb(${lerp(20,60,f)|0},${lerp(30,26,f)|0},${lerp(60,40,f)|0})`;ctx.fillRect(0,0,CW,CH);
+  const amp=1.5+12*f,seg=16,drift=Math.max(0,f-.22)*90;
+  ctx.lineWidth=6;ctx.lineCap='round';ctx.lineJoin='round';
+  for(const c of chains){
+    c.ph+=dt*(.5+9*f)*c.sp;c.bx+=dt*drift*c.sp;if(c.bx>CW+40)c.bx=-12*seg;
+    ctx.strokeStyle=`hsl(${c.hue} 70% ${lerp(55,62,f)}%)`;ctx.beginPath();
+    for(let k=0;k<12;k++){const px=c.bx+k*seg,py=c.by+k*seg*c.tilt+Math.sin(c.ph+k*.9)*amp+Math.cos(c.ph*1.3+k*1.7)*amp*.4;k?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+    ctx.stroke();
+  }
+}
+
+/* ---------- loop + saved state ---------- */
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  tick3d(dt);if(HW)drawHoney(dt);if(CW)drawChains(dt);requestAnimationFrame(loop)}
+function start(d){setT(d&&d.T?d.T:210);requestAnimationFrame(loop)}
+window.claude?.hot?.snapshot?.(()=>({T}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

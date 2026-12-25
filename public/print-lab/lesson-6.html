@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 6: Strings</title>
+<meta name="description" content="A kid-friendly 3D printing lesson about stringing and retraction. A 3D nozzle hops between two towers while you drag a retraction slider: it leaves spider-web strings when off, clean towers when right, and missing chunks when too high. A dripping straw and a cut-open nozzle explain why. Bright, playful science explainer, like an interactive museum exhibit.">
+<link rel="stylesheet" href="vendor/inter-tight.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#0b0d13,#eef1fa);--soft:light-dark(#f1f4fb,#1a1f2e);--muted:light-dark(#4a5170,#aab2cc);--band:#0b0d13;--hot:#ff5a36;--cool:#4cc9f0;--good:#3ddc97}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3{font-family:"Inter Tight",sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(28px,5vw,40px)}
+p{margin:0 0 .8em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:28px 0 0}
+.tag{display:inline-block;background:rgba(255,255,255,.12);border-radius:99px;padding:4px 14px;font-weight:600;font-size:14px;margin-bottom:12px}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero p{color:#a3abbb;font-size:18px}
+#scene{position:relative;height:clamp(380px,60vh,560px);margin-top:8px;cursor:grab;touch-action:pan-y}
+#scene canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;top:12px;max-width:min(360px,80%);background:#fff;color:#0b0d13;border-radius:16px;padding:12px 16px;font-weight:600;line-height:1.3}
+#status::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot,var(--good));margin-right:8px;vertical-align:-1px}
+#bump{position:absolute;left:14px;bottom:12px;background:var(--cool);color:#0b0d13;font:600 16px "Inter Tight",sans-serif;border-radius:12px;padding:6px 12px;opacity:0;transition:opacity .15s}
+.hint{position:absolute;right:14px;bottom:16px;color:#a3abbb;font-size:14px}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Lesson 6 of 8</span>
+    <h1>Where do the strings come from?</h1>
+    <p>The nozzle has to hop from tower to tower. It should not print on the way. But hot plastic drips! Retraction pulls the filament back up before each hop. Move the slider and watch the space between the towers.</p>
+  </div>
+  <div id="scene">
+    <div id="status" aria-live="polite">Just right! Clean towers, no strings.</div>
+    <div id="bump">Pull back!</div>
+    <div class="hint">Drag to spin</div>
+  </div>
+</header>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:center}
+.canvasbox{background:var(--soft);border-radius:24px;overflow:hidden}
+.canvasbox canvas{display:block;width:100%;height:300px}
+.cap{font-weight:600;font-size:16px;padding:12px 16px 14px;margin:0;max-width:none}
+.big{font-size:20px;font-weight:600}
+</style>
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>It works like a drippy straw</h2>
+      <p class="big">Fill a straw with juice. Now carry it from one cup to the other. Drip, drip, drip!</p>
+      <p class="big">Sip back a tiny bit first. The juice moves up, and the drips stop.</p>
+      <p>But don't sip too much. Then you get a big air bubble. When you try to pour again, nothing comes out at first.</p>
+    </div>
+    <div class="canvasbox">
+      <canvas id="straw" role="img" aria-label="A straw moving between two cups, dripping when it does not sip back"></canvas>
+      <p class="cap" id="strawcap"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zoom{background:var(--soft)}
+.zoom .canvasbox{background:#10131b;color:#fff}
+</style>
+<section class="zoom">
+  <div class="wrap two">
+    <div class="canvasbox">
+      <canvas id="cut" role="img" aria-label="Cut-open nozzle showing the filament pulling back before a hop"></canvas>
+      <p class="cap" id="cutcap"></p>
+    </div>
+    <div>
+      <h2>Look inside the nozzle</h2>
+      <p class="big">There is always melted plastic waiting in the nozzle. It is still being squeezed, so it wants to leak out.</p>
+      <p>When the leak touches the next tower, it stretches into a string. It's just like cheese on a pizza slice!</p>
+      <p>Pulling the filament up takes away the squeeze. The leak stops.</p>
+      <p>Pull too far and soft plastic goes up into the cool part. It can get hard there and jam.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.zones{display:grid;gap:14px;margin-top:20px}
+.zone{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;padding:16px 20px;border-radius:20px;color:#0b0d13}
+.zone b{font:600 22px "Inter Tight",sans-serif}
+.zone p{margin:0}
+.z1,.p1{background:#cdeffb}.z2,.p2{background:#c8f5e0}.z3,.p3{background:#ffd5c9}
+@media(max-width:520px){.zone{grid-template-columns:1fr;gap:4px}}
+</style>
+<section>
+  <div class="wrap">
+    <h2>What did you see?</h2>
+    <div class="zones">
+      <div class="zone z1"><b>Too little</b><p>Plastic leaks out on each hop. It makes thin strings, like a spider web.</p></div>
+      <div class="zone z2"><b>Just right</b><p>The plastic waits inside until the hop is done. The towers come out clean.</p></div>
+      <div class="zone z3"><b>Too much</b><p>The plastic is late getting back. Each layer starts with a gap. The nozzle can even jam.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.try{background:var(--band);color:#fff}
+.try p{color:#a3abbb}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:22px 0 30px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:rgba(255,255,255,.08);border-radius:20px;padding:18px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--good);color:#0b0d13;font:600 20px "Inter Tight",sans-serif;margin-bottom:10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:0 0 18px}
+.facts div{background:rgba(255,255,255,.08);border-radius:20px;padding:18px}
+.facts b{display:block;font:600 26px/1.1 "Inter Tight",sans-serif;color:var(--good);margin-bottom:6px}
+.try .small{font-size:15px;color:#a3abbb}
+</style>
+<section class="try">
+  <div class="wrap">
+    <h2>Try it on your printer</h2>
+    <p>You can make your own two-tower test. It only takes a few minutes to print.</p>
+    <ol class="steps">
+      <li>In Bambu Studio, add two thin cylinders. Put them a few centimeters apart. Print them with the normal settings.</li>
+      <li>Look between the towers. No strings? You're done! Leave the setting alone.</li>
+      <li>Got strings? Dry your filament first. Then try the nozzle 5°C cooler. These two fix most strings.</li>
+      <li>Still stringy? In the filament settings, open <b>Setting Overrides</b> and find the retraction length. Go up by just 0.2 mm and test again.</li>
+    </ol>
+    <h3>Good places to start</h3>
+    <div class="facts">
+      <div><b>About 0.8 mm</b>PLA and color-changing PLA. That's shorter than a grain of rice is wide!</div>
+      <div><b>Start normal</b>TPU. It stretches like a rubber band, so pulling on it may not do much. Dry it well and print slowly first.</div>
+      <div><b>Expect some strings</b>LW-PLA. It keeps puffing up inside the nozzle, so it leaks a lot. Trim the strings after.</div>
+    </div>
+    <p class="small">Change one thing at a time. If you change two things, you won't know which one worked. That's how real scientists do it!</p>
+  </div>
+</section>
+
+<style>
+.ctrl{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid light-dark(#dde2f0,#2a3146);padding:10px 0}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.temp{font:600 34px/1 "Inter Tight",sans-serif;min-width:100px;white-space:nowrap}
+.temp small{display:block;font:600 14px "Inter Tight",sans-serif;color:var(--muted);margin-top:4px}
+.ctrl label{font-weight:600;font-size:15px}
+input[type=range]{display:block;width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 22%,var(--good) 42%,var(--hot) 80%)}
+input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cool),var(--good) 22%,var(--good) 42%,var(--hot) 80%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid #0b0d13}
+input[type=range]:focus-visible{outline:3px solid var(--cool);border-radius:8px}
+.presets{display:flex;gap:8px}
+.presets button{flex:0 1 auto;font:600 15px "Inter Tight",sans-serif;min-height:44px;padding:0 14px;border-radius:99px;border:0;cursor:pointer;color:#0b0d13}
+.presets button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:520px){.crow{gap:10px}.temp{font-size:28px;min-width:80px}.presets{gap:6px}.presets button{padding:0 10px;font-size:14px}}
+/* iPad and laptop */
+@media(min-width:760px){
+body{font-size:19px}.big{font-size:22px}.hero p{font-size:19px;max-width:82ch}
+#scene{height:clamp(340px,calc(100vh - 335px),640px);height:clamp(340px,calc(100svh - 335px),640px)}
+#status{max-width:460px;font-size:19px}.canvasbox canvas{height:360px}
+@media(min-width:1000px){body{padding-bottom:100px}.hero p{max-width:100ch}.crow>div:last-child{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}}
+.presets button{font-size:16px;padding:0 18px;min-height:48px}
+}
+</style>
+<link rel="stylesheet" href="theme.css">
+<div class="ctrl">
+  <div class="wrap crow">
+    <div class="temp"><span id="tc">0.8</span> mm<small>pulled back</small></div>
+    <div>
+      <label for="t">Retraction</label>
+      <input id="t" type="range" min="0" max="30" step="1" value="8">
+      <div class="presets">
+        <button class="p1" data-t="0" type="button">Off</button>
+        <button class="p2" data-t="8" type="button">Just right</button>
+        <button class="p3" data-t="30" type="button">Too much</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const noise=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let R=8,restart=()=>{},touched=()=>{};    // R is in tenths of a millimetre
+const leak=()=>clamp((6-R)/6,0,1),far=()=>clamp((R-14)/16,0,1);
+
+function setR(v){
+  v=Math.round(+v);R=clamp(Number.isFinite(v)?v:8,0,30);
+  $('t').value=R;$('tc').textContent=(R/10).toFixed(1);
+  const [msg,col]=R<3?['Strings everywhere! It drips on every hop.','var(--cool)']
+    :R<6?['A few thin strings. Almost there.','var(--cool)']
+    :R<=14?['Just right! Clean towers, no strings.','var(--good)']
+    :R<22?['A bit much. Small gaps are showing.','#ffb347']
+    :['Too much! Every layer starts with a gap.','var(--hot)'];
+  if($('status').textContent!==msg)$('status').textContent=msg;
+  $('status').style.setProperty('--dot',col);
+  const k=R<6?0:R<=14?1:2;
+  $('strawcap').textContent=['No sip back: juice drips on the table.','A tiny sip back: no drips!','A giant sip back: a big air bubble.'][k];
+  $('cutcap').textContent=['Not pulled back enough. It leaks!','Pulled back a little. No leak.','Pulled too far. Soft plastic is in the cool part!'][k];
+}
+$('t').addEventListener('input',e=>{setR(e.target.value);touched()});
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>{setR(b.dataset.t);restart()}));
+
+/* ---------- 3D print: two towers ---------- */
+const box=$('scene');let gl=null,tick3d=()=>{};
+if(window.THREE)try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+if(gl){
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(gl.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);
+  const mat=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.5,...o});
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445577,.8));
+  const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(3,6,6);scene.add(sun);
+  mesh(new THREE.BoxGeometry(5.4,.2,3.2),mat(0x2a3144,{roughness:.9}),scene,0,-.1);
+
+  const N=8,H=.2,TX=1.25,RAD=.36,SPIN=1,HOP=.95,HOLD=3.5,STEPS=N*2;
+  const green=new THREE.Color(0x3ddc97),orange=new THREE.Color(0xff7a3c),stringMat=mat(0x8ff5c8,{emissive:0x2a8f66,emissiveIntensity:.35});
+  class Ring extends THREE.Curve{constructor(gap,flip){super();this.g=gap;this.f=flip}
+    getPoint(u,p=new THREE.Vector3()){const a=this.g+(Math.PI*2-this.g)*u;return p.set(-this.f*Math.cos(a)*RAD,0,Math.sin(a)*RAD)}}
+  class Sag extends THREE.Curve{constructor(d,sag,z){super();this.d=d;this.s=sag;this.z=z}
+    getPoint(u,p=new THREE.Vector3()){return p.set(this.d*lerp(-1,1,u)*(TX-RAD),-this.s*4*u*(1-u),this.z)}}
+  const made=[];                          // everything printed so far
+  const add=(geo,m,x,y,born)=>{const o=mesh(geo,m,scene,x,y,0);o.userData={full:geo.index.count,born};made.push(o);return o};
+  const part=(o,u)=>o.geometry.setDrawRange(0,Math.floor(o.userData.full/6*clamp(u,0,1))*6);
+
+  const head=new THREE.Group();scene.add(head);
+  mesh(new THREE.ConeGeometry(.17,.36,24),mat(0xd4a64a,{metalness:.5,roughness:.35}),head,0,.18).rotation.x=Math.PI;
+  mesh(new THREE.BoxGeometry(.6,.3,.5),mat(0xe0563a),head,0,.5);
+  mesh(new THREE.BoxGeometry(.52,.34,.46),mat(0xcfd3da),head,0,.86);
+  const fil=mesh(new THREE.CylinderGeometry(.06,.06,1.5,12),mat(0x3ddc97),head,0,1.6);
+  const marks=[0,1,2].map(i=>mesh(new THREE.CylinderGeometry(.066,.066,.05,12),mat(0x1c8f61),head,0,1.3+i*.4));
+  const drop=mesh(new THREE.SphereGeometry(1,14,10),mat(0xff7a3c),head);
+  const blue=new THREE.MeshBasicMaterial({color:0x4cc9f0}),arrow=new THREE.Group();head.add(arrow);arrow.position.set(.42,1.45,0);
+  mesh(new THREE.CylinderGeometry(.04,.04,.4,10),blue,arrow);mesh(new THREE.ConeGeometry(.12,.24,16),blue,arrow,0,.3);
+
+  let step=0,phase=0,u=0,time=0,wait=0,ring=null,strings=[],pull=0;
+  function begin(){
+    const k=step%2?1:-1,layer=Math.floor(step/2),g=far()*(.9+.9*noise(step+3));
+    ring=add(new THREE.TubeGeometry(new Ring(g,k),44,.11,8,false),mat(0x3ddc97),k*TX,(layer+.5)*H,time);part(ring,0);
+    ring.userData.gap=g;
+  }
+  function hop(){
+    strings=[];const l=leak(),dir=step%2?-1:1,y=(Math.floor(step/2)+.75)*H;
+    if(l<=0||step>=STEPS-1)return;
+    const n=l>.6?3:l>.3?2:1;
+    for(let j=0;j<n;j++){
+      if(noise(step*5+j)>l+.35)continue;
+      const s=add(new THREE.TubeGeometry(new Sag(dir,Math.min(y*.7,.03+.2*noise(step*3+j+9)),(noise(step*7+j)-.5)*.42),20,.007+.012*l*noise(step+j*11+2),5,false),stringMat,0,y,time);
+      part(s,0);strings.push(s);
+    }
+  }
+  function advance(dt){
+    time+=dt;u+=dt/(phase?HOP:SPIN);
+    if(phase===0){part(ring,(u*Math.PI*2-ring.userData.gap)/(Math.PI*2-ring.userData.gap))}
+    else strings.forEach(s=>part(s,u));
+    if(u<1)return;
+    u=0;
+    if(phase===0){part(ring,1);if(step>=STEPS-1){wait=1e-6;return}phase=1;hop()}
+    else{strings.forEach(s=>part(s,1));phase=0;step++;begin()}
+  }
+  function clear(){made.forEach(o=>{scene.remove(o);o.geometry.dispose();if(o.material!==stringMat)o.material.dispose()});made.length=0;step=phase=u=wait=0;begin()}
+  restart=()=>{clear();if(still)for(let i=0;i<4000&&!wait;i++)advance(.02)};
+  touched=()=>{if(wait||still)restart()};
+
+  let sway=0,spin=0,drag=false,px=0;
+  box.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});
+  addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+  addEventListener('pointermove',e=>{if(drag){spin-=(e.clientX-px)*.008;px=e.clientX}});
+  const ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?42:34;cam.updateProjectionMatrix()});
+  ro.observe(box);
+
+  tick3d=dt=>{
+    if(box.getBoundingClientRect().bottom<0)return;
+    if(!wait)advance(dt);else if(!still){wait+=dt;time+=dt;if(wait>HOLD)restart()}
+    for(const o of made)if(o.material!==stringMat)o.material.color.copy(green).lerp(orange,Math.exp(-(time-o.userData.born)/.8)*.8);
+    const k=step%2?1:-1,y=(Math.floor(step/2)+1)*H,a=u*Math.PI*2;
+    if(wait)head.position.set(k*TX,y+.7,0);
+    else if(phase===0)head.position.set(k*(TX-Math.cos(a)*RAD),y,Math.sin(a)*RAD);
+    else head.position.set(k*lerp(1,-1,u)*(TX-RAD),y+.05,0);
+    const hopping=phase===1&&!wait;
+    pull+=((hopping?R/10:0)-pull)*Math.min(1,dt*22);
+    fil.position.y=1.6+pull*.11;marks.forEach((m,i)=>m.position.y=1.3+i*.4+pull*.11);
+    arrow.visible=hopping&&R>0;arrow.scale.setScalar(.7+.5*clamp(R/30,0,1));
+    const d=hopping?.075*leak()*(.6+.4*Math.sin(u*Math.PI)):0;drop.visible=d>.005;drop.scale.set(d,d*1.4,d);drop.position.y=-d;
+    $('bump').style.opacity=hopping&&R>0?1:0;
+    if(!still)sway+=dt;
+    const c=spin+.25+.2*Math.sin(sway*.35),Z=8.2;
+    cam.position.set(Math.sin(c)*Z,3.3,Math.cos(c)*Z);cam.lookAt(0,1.35,0);
+    gl.render(scene,cam);
+  };
+  clear();
+}else{
+  const n=document.createElement('p');n.style.cssText='padding:110px 20px 0';n.textContent='The 3D model can’t run in this browser. The straw and the cut-open nozzle below still work.';box.append(n);
+}
+
+/* ---------- 2D pictures ---------- */
+function canvas(id){
+  const el=$(id),o={x:el.getContext('2d'),w:0,h:0,el};
+  o.ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);o.w=el.clientWidth;o.h=el.clientHeight;el.width=o.w*d;el.height=o.h*d;o.x.setTransform(d,0,0,d,0,0)});
+  o.ro.observe(el);return o;
+}
+const sc=canvas('straw'),cc=canvas('cut');
+const JUICE='#ff7ab0';
+const tear=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x,y-r*2);g.quadraticCurveTo(x+r*1.3,y-r*.3,x+r,y+r*.2);g.arc(x,y+r*.2,r,0,Math.PI);g.quadraticCurveTo(x-r*1.3,y-r*.3,x,y-r*2);g.fill()};
+
+let sT=0,drops=[],spots=[],sip=0,nextDrop=0;
+function drawStraw(dt){
+  const {x:g,w,h}=sc,floor=h-34,xa=w*.2,xb=w*.8,tip=floor-104,PER=4.4,cw=Math.min(74,w*.2),l=leak(),f=far();
+  sT=still?1.75:(sT+dt)%PER;
+  const half=sT%(PER/2),back=sT>=PER/2,moving=half>1,m=clamp((half-1)/1.2,0,1),e=m*m*(3-2*m);
+  const x=back?lerp(xb,xa,e):lerp(xa,xb,e),goal=moving?R/10:0;
+  sip+=(goal-sip)*Math.min(1,still?1:dt*(moving?12:lerp(12,2.6,f)));
+  const up=sip*20,pour=!moving&&up<5;
+  if(moving&&l>0&&!still){nextDrop-=dt;if(nextDrop<=0&&x>xa+cw*.6&&x<xb-cw*.6){nextDrop=lerp(.5,.13,l);drops.push({x,y:tip,v:0})}}
+  for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.v+=900*dt;d.y+=d.v*dt;if(d.y>floor-4){spots.push({x:d.x,a:1});drops.splice(i,1)}}
+  spots.forEach(s=>s.a-=dt*(l>0?.16:.9));spots=spots.filter(s=>s.a>0);
+  g.clearRect(0,0,w,h);
+  g.fillStyle='#8f9bbf';g.fillRect(0,floor,w,8);
+  for(const s of spots){g.globalAlpha=s.a;g.fillStyle=JUICE;g.beginPath();g.ellipse(s.x,floor,12,6,0,Math.PI,0);g.fill()}g.globalAlpha=1;
+  for(const d of drops)tear(g,d.x,d.y,5,JUICE);
+  // cups
+  for(const c of [xa,xb]){
+    g.fillStyle=JUICE;g.beginPath();g.moveTo(c-cw*.43,floor-34);g.lineTo(c+cw*.43,floor-34);g.lineTo(c+cw*.36,floor-3);g.lineTo(c-cw*.36,floor-3);g.fill();
+    g.strokeStyle='#8f9bbf';g.lineWidth=4;g.lineJoin='round';g.beginPath();g.moveTo(c-cw/2,floor-66);g.lineTo(c-cw*.38,floor-1);g.lineTo(c+cw*.38,floor-1);g.lineTo(c+cw/2,floor-66);g.stroke();
+  }
+  if(pour){g.fillStyle=JUICE;g.fillRect(x-4,tip,8,floor-34-tip)}
+  // straw with juice inside, and an air bubble under it when sipped back
+  const topY=34;
+  g.fillStyle='#fff';g.fillRect(x-11,topY,22,tip-topY);
+  g.fillStyle=JUICE;g.fillRect(x-9,topY+34-Math.min(up*.4,24),18,Math.max(0,tip-up-topY-34+Math.min(up*.4,24)));
+  g.strokeStyle='#4cc9f0';g.lineWidth=3;g.beginPath();g.moveTo(x-11,topY);g.lineTo(x-11,tip);g.moveTo(x+11,topY);g.lineTo(x+11,tip);g.stroke();
+  if(moving&&l>0)tear(g,x,tip+5,3+3*l,JUICE);
+  g.fillStyle=getComputedStyle(document.body).color;g.font='600 17px "Inter Tight",sans-serif';g.textAlign='center';
+  g.fillText(moving?(R>0?'Sip back':'Moving…'):pour?'Pour':'Nothing comes out…',clamp(x,78,w-78),22);
+  if(up>30){g.textAlign=x>w/2?'right':'left';g.font='600 15px "Inter Tight",sans-serif';g.fillText('air',x+(x>w/2?-20:20),tip-up/2+5)}
+}
+
+let cT=0,lift=0;
+function drawCut(dt){
+  const {x:g,w,h}=cc,PER=3.4,cx=w*.42,line=h*.44,tip=h*.8,melt=line+30;
+  cT=still?2:(cT+dt)%PER;
+  const hop=cT>1.5&&cT<2.9,l=leak(),f=far();
+  lift+=((hop?R/10:0)-lift)*Math.min(1,still?1:dt*(hop?12:lerp(12,4,f)));
+  const up=lift*16,flowing=!hop&&up<6;
+  g.fillStyle='#10131b';g.fillRect(0,0,w,h);
+  // cool part and hot part
+  g.fillStyle='#5a7fa8';g.fillRect(cx-74,34,148,line-34);
+  g.fillStyle='#b83f26';g.fillRect(cx-74,line,148,tip-52-line);
+  g.fillStyle='#d4a64a';g.beginPath();g.moveTo(cx-50,tip-52);g.lineTo(cx+50,tip-52);g.lineTo(cx+16,tip);g.lineTo(cx-16,tip);g.fill();
+  // channel
+  const chan=(y0,y1,c)=>{if(y1<=y0)return;g.save();g.beginPath();g.moveTo(cx-24,0);g.lineTo(cx+24,0);g.lineTo(cx+24,tip-46);g.lineTo(cx+6,tip-14);g.lineTo(cx+6,tip);g.lineTo(cx-6,tip);g.lineTo(cx-6,tip-14);g.lineTo(cx-24,tip-46);g.clip();g.fillStyle=c;g.fillRect(cx-24,y0,48,y1-y0);g.restore()};
+  chan(0,tip,'#0b0f1e');
+  chan(0,melt-up,'#3ddc97');chan(melt-up,tip-Math.min(up,40)*.95,'#ff8a3c');
+  g.fillStyle='rgba(11,15,30,.35)';const slide=still?0:(!hop?cT*26:39)%26;
+  for(let y=-26;y<melt-up-6;y+=26)if(y+slide-up*.99<melt-up-4)g.fillRect(cx-24,y+slide-up%26,48,4);
+  // what comes out
+  g.fillStyle='#3a4256';g.fillRect(0,h-18,w,18);
+  if(flowing){g.fillStyle='#ff8a3c';g.fillRect(cx-6,tip,12,h-18-tip);g.fillStyle='#3ddc97';g.fillRect(cx-6-Math.min(cT*70,cx),h-28,Math.min(cT*70,cx)+12,10)}
+  else if(hop&&l>0){const r=clamp((cT-1.5)*9,0,9)*l;if(r>1)tear(g,cx,tip+r*2,r,'#ff8a3c')}
+  // labels
+  const tx=cx+88;g.font='600 15px "Inter Tight",sans-serif';g.textAlign='left';
+  g.fillStyle='#a9d3f5';g.fillText('Cool part',tx,line-26);g.fillStyle='#ffb199';g.fillText('Hot part',tx,line+34);
+  g.font='600 18px "Inter Tight",sans-serif';g.textAlign='left';g.fillStyle=hop?'#4cc9f0':'#fff';
+  g.fillText(hop?'Hopping':'Printing',tx,54);
+  if(hop&&R>0){const ax=cx-92;g.fillStyle='#4cc9f0';g.fillRect(ax-4,line-6,8,44);g.beginPath();g.moveTo(ax-14,line-4);g.lineTo(ax+14,line-4);g.lineTo(ax,line-26);g.fill()}
+  if(up>31){g.fillStyle='#ffd43b';g.font='600 17px "Inter Tight",sans-serif';g.textAlign='left';g.fillText('Jam!',tx,line-4)}
+}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  tick3d(dt);if(sc.w)drawStraw(dt);if(cc.w)drawCut(dt);requestAnimationFrame(loop);
+}
+function start(d){setR(d?.R??8);restart();requestAnimationFrame(loop)}
+const hotApi=window.claude?.hot;
+hotApi?.snapshot?.(()=>({R}));
+hotApi?.ready?hotApi.ready(start):start(hotApi?.data??{});
+}
+</script>
+</body>
+</html>
